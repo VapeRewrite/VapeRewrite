@@ -9,11 +9,10 @@
 		"@vape-rewrite/core": "workspace:*",
 		"@vape-rewrite/ui": "workspace:*",
 		"@vape-rewrite/ui-api": "workspace:*",
-		"@types/three": "^0.184.1",
 		"@wq2/packet-gen-wasm": "^0.0.2"
 	},
 	"devDependencies": {
 		"@wq2/miniblox-sdk": "3.46.229-0.0.1",
-		"@types/three": "0.170.0"
+		"@types/three": "0.184.1"
 	}
 }
