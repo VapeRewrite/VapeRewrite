@@ -13,7 +13,7 @@
 		"@wq2/packet-gen-wasm": "^0.0.2"
 	},
 	"devDependencies": {
-		"@wq2/miniblox-sdk": "3.46.229-0.0.0",
+		"@wq2/miniblox-sdk": "3.46.229-0.0.1",
 		"@types/three": "0.170.0"
 	}
 }
