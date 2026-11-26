@@ -12,7 +12,7 @@ export default class Speed extends Mod {
 	readonly #speedSetting = this.createSliderSetting("Speed", 10, 0.1, 100, 0.01);
 	readonly #jumpSetting = this.createToggleSetting("Jump");
 
-	@Bus.Subscribe("preStepVelocity")
+	@Bus.Subscribe("postStepVelocity")
 	onTick(): void {
 		const {player} = game;
 		if (!player) return;

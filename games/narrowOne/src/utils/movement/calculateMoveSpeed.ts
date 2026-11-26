@@ -1,7 +1,8 @@
 import type { Player } from "@wq2/narrow-one-types";
 
-import THREE from "../refs/three";
 import { expose } from "@vape-rewrite/core";
+
+import THREE from "../refs/three";
 
 interface CalculateMoveSpeedOpts {
 	/** allows the player to walk on "unwalkable" colliders */
@@ -20,8 +21,13 @@ export default function calculateMoveSpeed(
 		ignoreFlagWalkSpeed,
 		ignoreSlipperyColliders,
 		ignoreUnwalkableColliders,
-        ignoreColliderSlowdown
-	}: CalculateMoveSpeedOpts,
+		ignoreColliderSlowdown,
+	}: CalculateMoveSpeedOpts = {
+		ignoreColliderSlowdown: false,
+		ignoreFlagWalkSpeed: false,
+		ignoreSlipperyColliders: false,
+		ignoreUnwalkableColliders: false,
+	},
 ) {
 	let moveSpeed =
 		player.holdingFlag && !ignoreFlagWalkSpeed ? player.flagWalkSpeed : player.walkSpeed;
@@ -36,7 +42,7 @@ export default function calculateMoveSpeed(
 	}
 	const slowdownMultiplier = 0.8;
 	if (!ignoreColliderSlowdown)
-        moveSpeed *= 1 / (player.rigidBody.slowDownColliderAmount * slowdownMultiplier + 1);
+		moveSpeed *= 1 / (player.rigidBody.slowDownColliderAmount * slowdownMultiplier + 1);
 	moveSpeed *= THREE.lerp(0.9, 1.1, player.getStatClassValue("movementSpeed"));
 	if (player.activeWeapon) {
 		moveSpeed *= player.activeWeapon.getWalkSpeedMultiplier();
@@ -51,7 +57,7 @@ export default function calculateMoveSpeed(
 	// 		player.recentStunEvents.delete(stunEvent);
 	// 	}
 	// }
-    return moveSpeed;
+	return moveSpeed;
 }
 
 expose("calculateMoveSpeed", () => calculateMoveSpeed);
