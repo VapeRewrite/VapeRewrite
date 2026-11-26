@@ -60,9 +60,17 @@ export class AutoWin extends Mod {
 		}
 	}
 
+	#reset() {
+		this.#mode?.disable();
+		this.#movement.clear();
+
+		if (gameRefs.player) gameRefs.player.rigidBody.noclip = false;
+	}
+
 	@Bus.Subscribe("connect")
 	private onConnect(gm: GameModeID) {
 		const ctx = this;
+		this.#reset();
 		this.#mode = createGameMode(gm, {
 			get maxDistance() {
 				return ctx.#maxDistance;
@@ -88,10 +96,7 @@ export class AutoWin extends Mod {
 	}
 
 	protected onDisable() {
-		this.#mode?.disable();
-		this.#movement.clear();
-
-		if (gameRefs.player) gameRefs.player.rigidBody.noclip = false;
+		this.#reset();
 	}
 }
 
