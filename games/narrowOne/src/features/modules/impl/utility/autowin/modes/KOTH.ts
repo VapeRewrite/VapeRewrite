@@ -1,6 +1,5 @@
 import type Movement from "../api/movement";
 import type { ServerMove } from "@/events";
-import type { Flag } from "@wq2/narrow-one-types";
 import type { Vector3 } from "three";
 
 import { CancelableWrapper } from "@vape-rewrite/core";
@@ -13,6 +12,8 @@ import { GameMode } from "../api/mode";
 
 enum State {
 	Idle,
+	MovingToHill,
+	HoldingHill,
 }
 
 interface KOTHOptions {
@@ -25,11 +26,6 @@ export default class KOTH extends GameMode {
 	readonly name = "KOTH";
 
 	#state = State.Idle;
-	#targetFlag: Flag | null = null;
-
-	#grabRequested = false;
-	#captureRequested = false;
-	#networkWarningShown = false;
 
 	constructor(private readonly options: KOTHOptions) {
 		super();
@@ -47,65 +43,53 @@ export default class KOTH extends GameMode {
 		this.options.notify(message, type);
 	}
 
-	onEnable() {
+	protected onEnable() {
 		this.#reset();
 	}
 
-	onDisable() {
+	protected onDisable() {
 		this.#reset();
 	}
 
 	#reset() {
 		this.#state = State.Idle;
-		this.#targetFlag = null;
-
-		this.#grabRequested = false;
-		this.#captureRequested = false;
-		this.#networkWarningShown = false;
-
 		this.#movement.clear();
 
 		if (gameRefs.player) gameRefs.player.rigidBody.noclip = false;
 	}
 
 	getMovementDestination(): Vector3 | null {
-		const flag = this.#targetFlag;
+		const { onlineInstance } = gameRefs;
 
-		if (!flag) return null;
+		if (!onlineInstance) return null;
 
 		switch (this.#state) {
+			case State.MovingToHill:
+			case State.HoldingHill:
+				return onlineInstance.kingOfTheHillPosition;
+
 			default:
 				return null;
 		}
 	}
 
-	#findTargetFlag(): Flag | null {
-		const { player, onlineInstance: instance } = gameRefs;
+	readonly #CAPTURE_RADIUS = 2;
 
-		if (!player || !instance || player.holdingFlag) return null;
+	#moveToHill() {
+		const { player, onlineInstance } = gameRefs;
 
-		for (const flag of instance.getEnemyFlags(player.teamId)) {
-			if (flag.currentHoldingPlayer || flag.holdingHandler) continue;
+		if (!player || !onlineInstance) return;
 
-			return flag;
-		}
+		const destination = onlineInstance.kingOfTheHillPosition;
 
-		return null;
-	}
-
-	#moveTo(destination: Vector3, from?: Vector3) {
-		this.#movement.moveTo(destination, from);
-	}
-
-	#recalculatePath(position: Vector3) {
-		const destination = this.getMovementDestination();
-
-		if (!destination) {
+		if (player.pos.distanceTo(destination) <= this.#CAPTURE_RADIUS) {
+			this.#state = State.HoldingHill;
 			this.#movement.clear();
 			return;
 		}
 
-		this.#movement.recalculate(position);
+		this.#state = State.MovingToHill;
+		this.#movement.moveTo(destination);
 	}
 
 	@Bus.Subscribe("serverMove")
@@ -116,59 +100,28 @@ export default class KOTH extends GameMode {
 
 		this.#notify("Setback detected; recalculating path.", "warning");
 
-		this.#recalculatePath(new THREE.Vec3(...data.pos));
+		this.#movement.recalculate(new THREE.Vec3(...data.pos));
 	}
 
 	tick() {
-		const { player, onlineInstance: instance } = gameRefs;
+		const { player, onlineInstance } = gameRefs;
 
-		if (!player || !instance || !instance.gameStarted || instance.gameEnded) return;
+		if (!player || !onlineInstance || !onlineInstance.gameStarted || onlineInstance.gameEnded)
+			return;
 
-		// if (this.#state === State.GrabbingEnemyFlag && this.#targetFlag?.currentHoldingPlayer) {
-		// 	this.#reset();
-		// }
+		if (this.#movement.hasPath) return;
 
-		if (this.#movement.moving) return;
-
-		console.info("state machine @", this.#state);
 		switch (this.#state) {
-			case State.Idle: {
-				// if (player.holdingFlag) {
-				// 	// this.#state = State.ReturnToBase;
-				// 	return;
-				// }
-
-				const target = this.#findTargetFlag();
-
-				if (!target) return;
-
-				this.#targetFlag = target;
-				this.#grabRequested = false;
-
-				this.#moveTo(target.position);
-
-				// this.#state = State.GrabbingEnemyFlag;
+			case State.Idle:
+			case State.MovingToHill:
+				this.#moveToHill();
 				break;
-			}
 
-			// case State.GrabbingEnemyFlag:
-			// 	this.#grabEnemyFlag();
-			// 	break;
-
-			// case State.ReturnToBase:
-			// 	this.#returnToBase();
-			// 	break;
-
-			// case State.WaitingForRespawn:
-			// 	break;
-
-			// case State.ReturnedToBase:
-			// 	this.#prepareCapture();
-			// 	break;
-
-			// case State.CapturingFlag:
-			// 	this.#captureFlag();
-			// 	break;
+			case State.HoldingHill:
+				if (player.pos.distanceTo(onlineInstance.kingOfTheHillPosition) > this.#CAPTURE_RADIUS) {
+					this.#moveToHill();
+				}
+				break;
 		}
 	}
 }
