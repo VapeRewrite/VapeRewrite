@@ -19,7 +19,7 @@ const gameRefs = {
 	},
 	get onlineInstance(): OnlineGame | undefined {
 		const i = gameRefs.instance;
-		if (!("chat" in i)) return undefined;
+		if (!i || !("chat" in i)) return undefined;
 		return i;
 	},
 	get player(): Player | null {

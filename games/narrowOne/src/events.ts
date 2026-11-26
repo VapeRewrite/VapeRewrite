@@ -4,6 +4,7 @@ import type { Cancelable } from "@vape-rewrite/core";
 import type { CancelableWrapper } from "@vape-rewrite/core";
 import type { ArrayVec2, ArrayVec3 } from "@vape-rewrite/core";
 import type { Flag, Player } from "@wq2/narrow-one-types";
+import type { GameModeID } from "./features/modules/impl/utility/autowin/api/createGameMode";
 
 export interface PosData {
 	pos: Vector3;
@@ -62,6 +63,7 @@ type ClientEvents = {
 	createArrow: CancelableWrapper<CreateArrow>;
 	receivedSpawn: SpawnData;
 	flagChange: FlagChange;
+	connect: GameModeID;
 };
 
 export default ClientEvents;

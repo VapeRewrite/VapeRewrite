@@ -13,3 +13,4 @@ import "./bowHook";
 import "./bowOriginHook";
 import "./hookRespawn";
 import "./hookFlagChange";
+import "./hookConnect";

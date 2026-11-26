@@ -3,6 +3,7 @@
  * @module
  */
 import type { GameMode } from "./api/mode";
+import type { GameModeID } from "./api/modeID";
 
 import { Category } from "@vape-rewrite/core";
 import { Mod } from "@vape-rewrite/core";
@@ -11,8 +12,8 @@ import { showNotification } from "@vape-rewrite/ui-api";
 import Bus from "@/Bus";
 import gameRefs from "@/utils/refs/game";
 
+import { createGameMode } from "./api/createGameMode";
 import Movement from "./api/movement";
-import CTF from "./modes/CTF";
 
 export class AutoWin extends Mod {
 	name = "AutoWin";
@@ -38,13 +39,7 @@ export class AutoWin extends Mod {
 		showNotification("AutoWin", message, type, 500);
 	}
 
-	#mode: GameMode = new CTF({
-		get maxDistance() {
-			return INSTANCE.#maxDistance;
-		},
-		movement: this.#movement,
-		notify: this.#notify,
-	});
+	#mode?: GameMode;
 
 	@Bus.Subscribe("playerTick")
 	private onTick() {
@@ -52,7 +47,7 @@ export class AutoWin extends Mod {
 
 		if (!onlineInstance?.gameStarted || onlineInstance.gameEnded) return;
 
-		this.#mode.tick();
+		this.#mode?.tick();
 	}
 
 	@Bus.Subscribe("preStepVelocity")
@@ -63,6 +58,18 @@ export class AutoWin extends Mod {
 		if (this.#movement.tick()) {
 			player.rigidBody.noclip = true;
 		}
+	}
+
+	@Bus.Subscribe("connect")
+	private onConnect(gm: GameModeID) {
+		const ctx = this;
+		this.#mode = createGameMode(gm, {
+			get maxDistance() {
+				return ctx.#maxDistance;
+			},
+			movement: this.#movement,
+			notify: this.#notify,
+		});
 	}
 
 	@Bus.Subscribe("postStepVelocity")
@@ -77,11 +84,11 @@ export class AutoWin extends Mod {
 	}
 
 	protected onEnable(): void {
-		this.#mode.enable();
+		this.#mode?.enable();
 	}
 
 	protected onDisable() {
-		this.#mode.disable();
+		this.#mode?.disable();
 		this.#movement.clear();
 
 		if (gameRefs.player) gameRefs.player.rigidBody.noclip = false;
