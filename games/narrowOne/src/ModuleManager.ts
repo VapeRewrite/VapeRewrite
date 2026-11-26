@@ -36,7 +36,7 @@ create(
 	DetectionDebugger.INSTANCE,
 	new M8M6Chat,
 	new Disabler(),
-	new GodMode,
+	GodMode,
 	new Respawn,
 	AutoWin,
 	new ServerCrasher

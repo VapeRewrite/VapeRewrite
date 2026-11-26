@@ -15,8 +15,10 @@ import { Mod } from "@vape-rewrite/core";
 import HookMode from "./methods/Hook";
 import TrollMode from "./methods/Troll";
 
-export default class GodMode extends Mod {
+export class GodMode extends Mod {
 	name = "GodMode";
 	category = Category.UTILITY;
-	#_mode = this.createSubmoduleGroup("Mode", [new HookMode(this, "Hook"), new TrollMode(this, "Fake Die")]);
+	#_mode = this.createSubmoduleGroup("Mode", [new TrollMode(this, "Fake Die"), new HookMode(this, "Hook")]);
 }
+const INSTANCE = new GodMode;
+export default INSTANCE;
