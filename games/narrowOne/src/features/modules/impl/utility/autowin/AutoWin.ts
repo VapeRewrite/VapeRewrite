@@ -67,8 +67,7 @@ export class AutoWin extends Mod {
 		if (gameRefs.player) gameRefs.player.rigidBody.noclip = false;
 	}
 
-	@Bus.Subscribe("connect")
-	private onConnect(gm: GameModeID) {
+	#setGamemode(gm: GameModeID) {
 		const ctx = this;
 		this.#reset();
 		this.#mode = createGameMode(gm, {
@@ -78,6 +77,11 @@ export class AutoWin extends Mod {
 			movement: this.#movement,
 			notify: this.#notify,
 		});
+	}
+
+	@Bus.Subscribe("connect")
+	private onConnect(gm: GameModeID) {
+		this.#setGamemode(gm);
 	}
 
 	@Bus.Subscribe("postStepVelocity")
@@ -92,6 +96,11 @@ export class AutoWin extends Mod {
 	}
 
 	protected onEnable(): void {
+		const { onlineInstance: instance } = gameRefs;
+		if (instance && !this.#mode) {
+			const gm = instance.activeGamemode;
+			this.#setGamemode(gm);
+		}
 		this.#mode?.enable();
 	}
 

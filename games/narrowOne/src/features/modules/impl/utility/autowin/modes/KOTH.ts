@@ -76,7 +76,7 @@ export default class KOTH extends GameMode {
 		}
 	}
 
-	readonly #CAPTURE_RADIUS = 2;
+	readonly #CAPTURE_RADIUS = 5;
 
 	#moveToHill() {
 		const { player, onlineInstance } = gameRefs;
