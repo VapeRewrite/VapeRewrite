@@ -9,6 +9,7 @@ import gameRefs from "@/utils/refs/game";
 import THREE from "@/utils/refs/three";
 
 import { GameMode } from "../api/mode";
+import GodMode from "../../godmode/Godmode";
 
 enum State {
 	Idle,
@@ -44,10 +45,12 @@ export default class KOTH extends GameMode {
 	}
 
 	protected onEnable() {
+		GodMode.enabled = true;
 		this.#reset();
 	}
 
 	protected onDisable() {
+		GodMode.enabled = false;
 		this.#reset();
 	}
 
