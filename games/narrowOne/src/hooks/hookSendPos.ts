@@ -8,16 +8,17 @@ import Bus from "@/Bus";
 import type { ServerMove } from "@/events";
 import game, { anyReady } from "@/utils/refs/game";
 
-export let origSendPos;
+export let origSendPos: Player["sendPlayerDataToServer"], origSetServerData: Player["setServerData"];
 
 export function hook() {
 	if (!game.player) {
 		showNotification("Hooks", "player missing, can't hook send pos", "alert", 1.5e3);
 		return;
 	}
-	const prototype = Object.getPrototypeOf(game.player);
+	const prototype = Object.getPrototypeOf(game.player) as Player;
 	origSendPos = prototype.sendPlayerDataToServer;
-	prototype.setServerData = createProxy(prototype.setServerData, {
+	origSetServerData = prototype.setServerData;
+	prototype.setServerData = createProxy(origSetServerData, {
 		apply(
 			target,
 			thisArg: Player,
