@@ -61,6 +61,7 @@ export class AutoWin extends Mod {
 	}
 
 	#reset() {
+		this.#mode = undefined;
 		this.#mode?.disable();
 		this.#movement.clear();
 
