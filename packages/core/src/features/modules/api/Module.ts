@@ -2,15 +2,15 @@ import type { BaseSetting, SubmoduleSetting } from "../../config/Settings";
 import type SubModule from "../../config/SubModule";
 import type { Category } from "./Category";
 
+import { showNotification } from "@vape-rewrite/ui-api";
 import { createSignal, flush } from "solid-js";
 
 import Bus from "../../../Bus";
-import { showNotification } from "@vape-rewrite/ui-api";
-import { toggleAlertEnabled } from "../../settings/globalSettings";
 import { addBind, removeBind, setBind } from "../../binds/handler";
 import { saveBinds } from "../../binds/storage";
 import { updateLoadedConfig } from "../../config/configs";
 import Configurable from "../../config/Configurable";
+import { toggleAlertEnabled } from "../../settings/globalSettings";
 
 const NO_BIND = "";
 
@@ -94,7 +94,7 @@ export default abstract class Mod extends Configurable {
 	private tagBy<S extends BaseSetting<V>, V>(setting: S): S {
 		flush(() => {
 			this.tag = setting.name;
-		})
+		});
 		return setting;
 	}
 

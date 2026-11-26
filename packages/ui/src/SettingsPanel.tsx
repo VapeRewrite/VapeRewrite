@@ -1,10 +1,10 @@
-import { createSignal, Show } from "solid-js";
 import { render } from "@solidjs/web";
-
 import { getResourceURL } from "@vape-rewrite/core";
 import { dragHandleAttrName } from "@vape-rewrite/core";
-import { guiVisible } from "./guiState";
 import { shadowWrapper } from "@vape-rewrite/core";
+import { createSignal, Show } from "solid-js";
+
+import { guiVisible } from "./guiState";
 
 export const [settingsPanelVisible, setSettingsPanelVisible] = createSignal(false);
 

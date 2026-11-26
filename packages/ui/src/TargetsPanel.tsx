@@ -1,9 +1,5 @@
-import { createSignal, Show } from "solid-js";
 import { render } from "@solidjs/web";
-
 import { getResourceURL } from "@vape-rewrite/core";
-import CategoryListPanel from "./CategoryListPanel";
-import { ToggleComponent } from "./components";
 import {
 	injureMode,
 	setInjureMode,
@@ -18,6 +14,11 @@ import {
 	targetsEnabled,
 	targetsList,
 } from "@vape-rewrite/core";
+import { shadowWrapper } from "@vape-rewrite/core";
+import { createSignal, Show } from "solid-js";
+
+import CategoryListPanel from "./CategoryListPanel";
+import { ToggleComponent } from "./components";
 import {
 	guiVisible,
 	setTargetsPanelPosition,
@@ -25,7 +26,6 @@ import {
 	targetsPanelPosition,
 	targetsPanelVisible,
 } from "./guiState";
-import { shadowWrapper } from "@vape-rewrite/core";
 
 function TargetSubButton(props: {
 	label: string;

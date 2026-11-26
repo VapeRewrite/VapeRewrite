@@ -2,8 +2,6 @@ import type { BaseHudElement as HudElement } from "@vape-rewrite/core";
 import type { Mod } from "@vape-rewrite/core";
 
 import { render } from "@solidjs/web";
-import { createEffect, createSignal, For, Show } from "solid-js";
-
 import { REAL_CLIENT_NAME } from "@vape-rewrite/core";
 import { loadedConfig } from "@vape-rewrite/core";
 import { HudManager } from "@vape-rewrite/core";
@@ -11,7 +9,6 @@ import { Category, CategoryInfo } from "@vape-rewrite/core";
 import { ModuleManager } from "@vape-rewrite/core";
 import { getResourceURL } from "@vape-rewrite/core";
 import { dragHandleAttrName } from "@vape-rewrite/core";
-import { DropdownComponent, SliderComponent, ToggleComponent } from "./components";
 import {
 	blurBackground,
 	guiBindIndicator,
@@ -42,6 +39,10 @@ import {
 	toggleAlertEnabled,
 	useTeamColor,
 } from "@vape-rewrite/core";
+import { shadowWrapper } from "@vape-rewrite/core";
+import { createEffect, createSignal, For, Show } from "solid-js";
+
+import { DropdownComponent, SliderComponent, ToggleComponent } from "./components";
 import {
 	categoryWindows,
 	guiVisible,
@@ -56,7 +57,6 @@ import {
 import { LegitWindow } from "./LegitWindow";
 import { CategoryWindow } from "./newClickGUI";
 import { setProfilesPanelVisible } from "./ProfilesPanel";
-import { shadowWrapper } from "@vape-rewrite/core";
 
 function hsvToRgbString(h: number, s: number, v: number): string {
 	const i = Math.floor(h * 6);
@@ -157,7 +157,7 @@ function MainGUI() {
 	const blurOverlay = document.createElement("div");
 	blurOverlay.style.cssText =
 		"position:fixed;inset:0;backdrop-filter:blur(24px);pointer-events:none;z-index:10000;";
-	createEffect(guiVisible, visible => {
+	createEffect(guiVisible, (visible) => {
 		const host = shadowWrapper.wrapper;
 		if (visible) {
 			shadowWrapper.wrapper.appendChild(blurOverlay);

@@ -1,9 +1,5 @@
-import { Show } from "solid-js";
 import { render } from "@solidjs/web";
-
 import { getResourceURL } from "@vape-rewrite/core";
-import CategoryListPanel from "./CategoryListPanel";
-import { ColorSliderComponent, ToggleComponent } from "./components";
 import {
 	friendsColorHue,
 	friendsColorSat,
@@ -20,6 +16,11 @@ import {
 	setUseFriends,
 	useFriends,
 } from "@vape-rewrite/core";
+import { shadowWrapper } from "@vape-rewrite/core";
+import { Show } from "solid-js";
+
+import CategoryListPanel from "./CategoryListPanel";
+import { ColorSliderComponent, ToggleComponent } from "./components";
 import {
 	friendsPanelPosition,
 	friendsPanelVisible,
@@ -27,7 +28,6 @@ import {
 	setFriendsPanelPosition,
 	setFriendsPanelVisible,
 } from "./guiState";
-import { shadowWrapper } from "@vape-rewrite/core";
 
 function FriendsPanelContent() {
 	const addItem = (val: string) => {

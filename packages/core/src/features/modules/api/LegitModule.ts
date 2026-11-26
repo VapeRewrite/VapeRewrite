@@ -22,7 +22,7 @@ export default abstract class LegitModule extends Configurable {
 	set enabled(value: boolean) {
 		flush(() => {
 			this.#stateSignal[1](value);
-		})
+		});
 		if (value) {
 			this.modNameForConfig = this.name;
 			Bus.registerSubscriber(this);

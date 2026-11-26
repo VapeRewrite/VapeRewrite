@@ -1,3 +1,7 @@
+import type { JSX } from "@solidjs/web/jsx-runtime";
+
+import { getResourceURL } from "@vape-rewrite/core";
+import { dragHandleAttrName } from "@vape-rewrite/core";
 import {
 	type Accessor,
 	createEffect,
@@ -7,10 +11,6 @@ import {
 	type Setter,
 	Show,
 } from "solid-js";
-
-import { getResourceURL } from "@vape-rewrite/core";
-import { dragHandleAttrName } from "@vape-rewrite/core";
-import type { JSX } from "@solidjs/web/jsx-runtime";
 
 export interface CategoryListPanelProps {
 	/** Panel title displayed in the header */

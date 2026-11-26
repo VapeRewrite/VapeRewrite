@@ -1,11 +1,11 @@
 import type { AnySetting } from "@vape-rewrite/core";
 import type { LegitModule } from "@vape-rewrite/core";
 
-import { createSignal, For, Match, Show, Switch } from "solid-js";
-
 import { LegitModuleManager } from "@vape-rewrite/core";
 import { getResourceURL } from "@vape-rewrite/core";
 import { dragHandleAttrName } from "@vape-rewrite/core";
+import { createSignal, For, Match, Show, Switch } from "solid-js";
+
 import {
 	ColorSliderComponent,
 	DropdownComponent,
@@ -439,7 +439,9 @@ function LegitSettingRenderer(props: { setting: AnySetting }) {
 			</Match>
 			<Match when={props.setting.type === "dropdown"}>
 				{(() => {
-					const s = props.setting as import("@vape-rewrite/core").DropdownSetting<import("@vape-rewrite/core").ModeLike>;
+					const s = props.setting as import("@vape-rewrite/core").DropdownSetting<
+						import("@vape-rewrite/core").ModeLike
+					>;
 					return (
 						<DropdownComponent
 							name={s.name}

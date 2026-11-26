@@ -10,7 +10,7 @@ const methods = {
 	log: c.log,
 	info: c.info,
 	warn: c.warn,
-	error: c.error
+	error: c.error,
 };
 
 export class Logger {

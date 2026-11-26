@@ -19,9 +19,8 @@ export default class ModuleManager {
 
 	public static get instance() {
 		if (!_instance) {
-			
 			throw new Error("ModManager accessed before create(...) called");
-		};
+		}
 		return _instance;
 	}
 

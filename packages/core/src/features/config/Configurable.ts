@@ -14,8 +14,8 @@ import type SubModule from "./SubModule";
 
 import { createSignal } from "solid-js";
 
-import { updateLoadedConfig } from "./configs";
 import Mod from "../modules/api/Module";
+import { updateLoadedConfig } from "./configs";
 
 export default class Configurable {
 	/** Settings */

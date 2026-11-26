@@ -3,11 +3,11 @@
  * @module
  */
 
-import { createSignal, For, Show } from "solid-js";
 import { render } from "@solidjs/web";
+import { shadowWrapper } from "@vape-rewrite/core";
+import { createSignal, For, Show } from "solid-js";
 
 import { guiVisible } from "./guiState";
-import { shadowWrapper } from "@vape-rewrite/core";
 
 const JAMENDO_API_KEY = "0c5e9d9e";
 

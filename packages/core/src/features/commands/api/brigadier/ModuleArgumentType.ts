@@ -1,3 +1,5 @@
+import type Mod from "../../../modules/api/Module";
+
 import {
 	ArgumentType,
 	type CommandContext,
@@ -6,12 +8,10 @@ import {
 	type Suggestions,
 	type SuggestionsBuilder,
 } from "@wq2/brigadier-ts";
-import type Mod from "../../../modules/api/Module";
+
 import ModuleManager, { P } from "../../../modules/api/ModuleManager";
 
-export const MODULE_NOT_FOUND = new CommandErrorType(
-	(found) => `Module "${found}" not found`,
-);
+export const MODULE_NOT_FOUND = new CommandErrorType((found) => `Module "${found}" not found`);
 
 export default class ModuleArgumentType extends ArgumentType<Mod> {
 	listSuggestions(

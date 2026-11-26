@@ -1,9 +1,8 @@
-import { createEffect, createSignal } from "solid-js";
-
 import { addBind } from "@vape-rewrite/core";
 import { toggleGUI } from "@vape-rewrite/core";
 import { logger } from "@vape-rewrite/core";
 import { siteKey } from "@vape-rewrite/core";
+import { createEffect, createSignal } from "solid-js";
 
 export { guiVisible, setGuiVisible } from "@vape-rewrite/core";
 
@@ -118,7 +117,10 @@ export const [targetsPanelPosition, setTargetsPanelPosition] = createSignal(
 );
 
 function persist(key: string, get: () => unknown) {
-	return createEffect(() => JSON.stringify(get()), data => GM_setValue(siteKey(key), data));
+	return createEffect(
+		() => JSON.stringify(get()),
+		(data) => GM_setValue(siteKey(key), data),
+	);
 }
 
 // Persist ClickGUI state so it survives page reloads.
@@ -142,7 +144,6 @@ try {
 } catch (error) {
 	logger.error("Failed to register GUI keybinds:", error);
 }
-
 
 // export const [scriptsList, setScriptsList] = createSignal<string[]>([]);
 // export const [scriptsEnabled, setScriptsEnabled] = createSignal<string[]>([]);

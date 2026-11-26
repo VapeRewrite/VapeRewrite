@@ -1,8 +1,7 @@
-import { createSignal, For, Show } from "solid-js";
-
 import { getName, type ModeLike } from "@vape-rewrite/core";
 import { getResourceURL } from "@vape-rewrite/core";
 import { shadowWrapper } from "@vape-rewrite/core";
+import { createSignal, For, Show } from "solid-js";
 
 // Toggle component
 export function ToggleComponent(props: {

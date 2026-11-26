@@ -1,11 +1,11 @@
-import { createEffect, createSignal, For, Show } from "solid-js";
 import { render } from "@solidjs/web";
-
 import { listConfigs, loadConfig, loadedConfig, saveConfig } from "@vape-rewrite/core";
 import { getResourceURL } from "@vape-rewrite/core";
 import { dragHandleAttrName } from "@vape-rewrite/core";
-import { guiVisible } from "./guiState";
 import { shadowWrapper } from "@vape-rewrite/core";
+import { createEffect, createSignal, For, Show } from "solid-js";
+
+import { guiVisible } from "./guiState";
 
 export const [profilesPanelVisible, setProfilesPanelVisible] = createSignal(false);
 
@@ -64,7 +64,7 @@ function ProfilesPanel() {
 
 	// Refresh the profile list whenever the panel becomes visible so newly
 	// created profiles and the active one stay in sync.
-	createEffect(isVisible, visible => {
+	createEffect(isVisible, (visible) => {
 		if (visible) refreshProfiles();
 	});
 
