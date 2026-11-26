@@ -40,7 +40,8 @@ export default class KillAura extends Mod {
 			);
 			RotationManager.scheduleRotation(new RotationPlan(look, 2));
 			oPlr.addMeleeHitFlash();
-			for (let i = 0; i < 9; i++) network.sendMeleeHitPlayer(
+			player.ownedPlayerAttacked(oPlr);
+			network.sendMeleeHitPlayer(
 				oPlr.id,
 				oPlr.currentSpawnId,
 				player.id // myId
