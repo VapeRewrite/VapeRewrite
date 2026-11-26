@@ -1,21 +1,18 @@
-/**
- * CTF AutoWin module.
- * @module
- */
+import type Movement from "../api/movement";
+import type { FlagChange, ServerMove, SpawnData } from "@/events";
+import type { Flag, Player } from "@wq2/narrow-one-types";
 import type { Vector3 } from "three";
 
-import { Category } from "@vape-rewrite/core";
-import { Mod } from "@vape-rewrite/core";
 import { CancelableWrapper } from "@vape-rewrite/core";
-import { showNotification } from "@vape-rewrite/ui-api";
-import type { Flag, Player } from "@wq2/narrow-one-types";
+
 import Bus from "@/Bus";
-import type { FlagChange, ServerMove, SpawnData } from "@/events";
 import { FlagChangeType } from "@/events";
 import gameRefs from "@/utils/refs/game";
 import THREE from "@/utils/refs/three";
 
-const enum State {
+import { GameMode } from "../api/mode";
+
+enum State {
 	Idle,
 	GrabbingEnemyFlag,
 	ReturnToBase,
@@ -24,77 +21,84 @@ const enum State {
 	CapturingFlag,
 }
 
-function lerpTo(start: Vector3, destination: Vector3, range: number) {
-	const moveVec = new THREE.Vec3().subVectors(destination, start);
-	const distance = moveVec.length();
-
-	if (distance === 0) {
-		return [new THREE.Vec3(0, 0, 0)];
-	}
-
-	const steps = Math.ceil(distance / range);
-	const path = [];
-
-	for (let i = 1; i <= steps; i++) {
-		const t = i / steps;
-		const current = new THREE.Vec3().lerpVectors(start, destination, t);
-		const previous = new THREE.Vec3().lerpVectors(start, destination, (i - 1) / steps);
-
-		path.push(current.sub(previous));
-	}
-
-	return path;
+interface CTFOptions {
+	movement: Movement;
+	get maxDistance(): number;
+	notify: (message: string, type?: "info" | "warning" | "alert") => void;
 }
 
-export default class AutoWin extends Mod {
-	name = "AutoWin";
-	category = Category.UTILITY;
+export default class CTF extends GameMode {
+	readonly name = "CTF";
 
 	#state = State.Idle;
 	#targetFlag: Flag | null = null;
-	#movePath: Vector3[] = [];
+
 	#grabRequested = false;
 	#captureRequested = false;
 	#networkWarningShown = false;
-	#moving = false;
-	#lastMove = -1;
 
-	/** Maximum distance allowed for a flag action. */
-	#maxDistanceSetting = this.createSliderSetting("MaxDistance", 1.5, 1.5, 2.5, 0.01);
-
-	/** Maximum distance between consecutive movement points. */
-	#speedSetting = this.createSliderSetting("Speed", 5, 2, 15, 0.1);
-
-	get #maxDistance() {
-		return this.#maxDistanceSetting.value();
+	constructor(private readonly options: CTFOptions) {
+		super();
 	}
 
-	get #speed() {
-		return this.#speedSetting.value();
+	get #movement() {
+		return this.options.movement;
+	}
+
+	get #maxDistance() {
+		return this.options.maxDistance;
 	}
 
 	#notify(message: string, type: "info" | "warning" | "alert" = "info") {
-		showNotification("AutoWin", message, type, 500);
+		this.options.notify(message, type);
+	}
+
+	onEnable() {
+		this.#reset();
+	}
+
+	onDisable() {
+		this.#reset();
 	}
 
 	#reset() {
 		this.#state = State.Idle;
 		this.#targetFlag = null;
-		this.#movePath = [];
+
 		this.#grabRequested = false;
 		this.#captureRequested = false;
 		this.#networkWarningShown = false;
-		if (gameRefs.player)
-			gameRefs.player.rigidBody.noclip = false;
+
+		this.#movement.clear();
+
+		if (gameRefs.player) gameRefs.player.rigidBody.noclip = false;
+	}
+
+	getMovementDestination(): Vector3 | null {
+		const flag = this.#targetFlag;
+
+		if (!flag) return null;
+
+		switch (this.#state) {
+			case State.GrabbingEnemyFlag:
+				return flag.position;
+
+			case State.CapturingFlag:
+				return flag.defaultPosition;
+
+			default:
+				return null;
+		}
 	}
 
 	#findTargetFlag(): Flag | null {
 		const { player, onlineInstance: instance } = gameRefs;
 
-		if (!instance || player.holdingFlag) return null;
+		if (!player || !instance || player.holdingFlag) return null;
 
 		for (const flag of instance.getEnemyFlags(player.teamId)) {
 			if (flag.currentHoldingPlayer || flag.holdingHandler) continue;
+
 			return flag;
 		}
 
@@ -102,45 +106,28 @@ export default class AutoWin extends Mod {
 	}
 
 	#moveTo(destination: Vector3, from?: Vector3) {
-		const { player } = gameRefs;
-
-		this.#movePath = lerpTo(from ?? player.pos, destination, this.#speed);
-		this.#moving = false;
-	}
-
-	#getMovementDestination(): Vector3 | null {
-		if (!this.#targetFlag) return null;
-
-		switch (this.#state) {
-			case State.GrabbingEnemyFlag:
-				return this.#targetFlag.position;
-
-			case State.CapturingFlag:
-				return this.#targetFlag.defaultPosition;
-
-			default:
-				return null;
-		}
+		this.#movement.moveTo(destination, from);
 	}
 
 	#recalculatePath(position: Vector3) {
-		const destination = this.#getMovementDestination();
+		const destination = this.getMovementDestination();
 
 		if (!destination) {
-			this.#movePath = [];
-			return this.#moving = false;
+			this.#movement.clear();
+			return;
 		}
 
-		this.#moveTo(destination, position);
+		this.#movement.recalculate(position);
 	}
 
 	@Bus.Subscribe("receivedSpawn")
-	private onReceivedSpawn(spawn: SpawnData) {
+	private spawn(spawn: SpawnData) {
 		if (this.#state !== State.WaitingForRespawn) return;
+
 		if (!spawn.player.hasOwnership) return;
 
 		this.#state = State.ReturnedToBase;
-		this.#movePath = [];
+		this.#movement.clear();
 	}
 
 	@Bus.Subscribe("flagChange")
@@ -150,40 +137,17 @@ export default class AutoWin extends Mod {
 		switch (type) {
 			case FlagChangeType.GRAB:
 				this.#state = State.ReturnToBase;
-				this.#movePath = [];
+				this.#movement.clear();
 				this.#grabRequested = false;
 				return;
 
 			case FlagChangeType.DROP:
-				this.#reset();
-				return;
-
 			case FlagChangeType.CAPTURE:
 				this.#reset();
 				return;
+
 			case FlagChangeType.RETURN:
 				return;
-		}
-	}
-
-	@Bus.Subscribe("preStepVelocity")
-	private onStepVelocity() {
-		const {player} = gameRefs;
-		if (!player) return this.#moving = false;
-		const moving = this.#tickMovement();
-		if (moving)
-			player.rigidBody.noclip = true;
-		this.#moving = moving;
-	}
-
-	@Bus.Subscribe("postStepVelocity")
-	private afterStepVelocity() {
-		const {player} = gameRefs;
-		if (!player) return this.#moving = false;
-		const now = performance.now();
-		const diff = now - this.#lastMove;
-		if (!this.#moving && this.#movePath.length <= 0 && diff > 9) {
-			player.rigidBody.noclip = false;
 		}
 	}
 
@@ -191,80 +155,73 @@ export default class AutoWin extends Mod {
 	private onServerMove({ data }: CancelableWrapper<ServerMove>) {
 		if (!data.player.hasOwnership || !data.setback) return;
 
-		const destination = this.#getMovementDestination();
-		if (!destination) return;
+		if (!this.getMovementDestination()) return;
 
 		this.#notify("Setback detected; recalculating path.", "warning");
 
 		this.#recalculatePath(new THREE.Vec3(...data.pos));
 	}
 
-	#tickMovement(): boolean {
-		if (this.#movePath.length === 0) return false;
-		const nextVelocity = this.#movePath.shift();
-		if (!nextVelocity) return false;
-
-		gameRefs.player.rigidBody.velocity.copy(nextVelocity);
-		this.#lastMove = performance.now();
-
-		return true;
-	}
-
 	#grabEnemyFlag() {
 		const { player } = gameRefs;
 		const flag = this.#targetFlag;
 
+		if (!player) return;
+
 		if (player.holdingFlag) {
 			this.#state = State.ReturnToBase;
-			return this.#moving = false;
+			return;
 		}
 
 		if (!flag || flag.holdingHandler || flag.currentHoldingPlayer) {
 			this.#reset();
-			return this.#moving = false;
+			return;
 		}
 
-		if (this.#grabRequested) return this.#moving = false;
+		if (this.#grabRequested) return;
 
 		if (player.pos.distanceTo(flag.position) > this.#maxDistance) {
 			this.#moveTo(flag.position);
-			return this.#moving = false;
+			return;
 		}
 
 		player.sendChangeFlag(flag.id, 0);
+
 		this.#grabRequested = true;
 		this.#state = State.ReturnToBase;
+
 		this.#notify("Grabbing enemy flag.");
 	}
 
 	#returnToBase() {
 		const { player, network } = gameRefs;
 
-		if (!player.holdingFlag) {
-			return;
-		}
+		if (!player?.holdingFlag) return;
 
 		if (!network) {
 			if (!this.#networkWarningShown) {
 				this.#notify("Missing network access; cannot request respawn.", "alert");
 				this.#networkWarningShown = true;
 			}
+
 			return;
 		}
+
+		this.#state = State.WaitingForRespawn;
 
 		player.sendPerformAction((player.constructor as unknown as typeof Player).PlayerAction.SPAWN);
 		network.sendRequestRespawn(player.id);
 
-		this.#state = State.WaitingForRespawn;
-		this.#movePath = [];
+		this.#movement.clear();
 	}
 
 	#prepareCapture() {
 		const { player, onlineInstance: instance } = gameRefs;
 
-		if (!instance) return;
+		if (!player || !instance) return;
 
 		const [myFlag] = instance.getMyFlags(player.teamId).toArray();
+
 		if (!myFlag) return;
 
 		if (!player.holdingFlag) {
@@ -274,12 +231,17 @@ export default class AutoWin extends Mod {
 
 		this.#targetFlag = myFlag;
 		this.#captureRequested = false;
+
 		this.#moveTo(myFlag.defaultPosition);
+
 		this.#state = State.CapturingFlag;
 	}
 
 	#captureFlag() {
 		const { player } = gameRefs;
+
+		if (!player) return;
+
 		const flag = this.#targetFlag ?? player.holdingFlag;
 
 		if (!flag) {
@@ -294,30 +256,41 @@ export default class AutoWin extends Mod {
 			return;
 		}
 
+		if (!player.holdingFlag) return this.#reset();
+
 		player.sendChangeFlag(player.holdingFlag.id, 1);
+
 		this.#captureRequested = true;
 	}
 
-	@Bus.Subscribe("playerTick")
-	private onTick() {
-		const { onlineInstance: instance } = gameRefs;
+	tick() {
+		const { player, onlineInstance: instance } = gameRefs;
 
-		if (!instance || !instance.gameStarted || instance.gameEnded) return;
+		if (!player || !instance || !instance.gameStarted || instance.gameEnded) return;
 
-		if (this.#state === State.GrabbingEnemyFlag && this.#targetFlag.currentHoldingPlayer)
+		if (this.#state === State.GrabbingEnemyFlag && this.#targetFlag?.currentHoldingPlayer) {
 			this.#reset();
+		}
 
-		if (this.#moving) return;
+		if (this.#movement.moving) return;
 
+		console.info("state machine @", this.#state);
 		switch (this.#state) {
 			case State.Idle: {
-				if (gameRefs.player.holdingFlag) return this.#state = State.ReturnToBase;
+				if (player.holdingFlag) {
+					this.#state = State.ReturnToBase;
+					return;
+				}
+
 				const target = this.#findTargetFlag();
+
 				if (!target) return;
 
 				this.#targetFlag = target;
 				this.#grabRequested = false;
+
 				this.#moveTo(target.position);
+
 				this.#state = State.GrabbingEnemyFlag;
 				break;
 			}
@@ -341,9 +314,5 @@ export default class AutoWin extends Mod {
 				this.#captureFlag();
 				break;
 		}
-	}
-
-	protected onDisable(): void {
-		this.#reset();
 	}
 }
