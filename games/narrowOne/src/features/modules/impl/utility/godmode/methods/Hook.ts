@@ -1,27 +1,17 @@
 /**
- * A GodMode...
- * Doesn't really work well on CTF,
- * since they check if the player is actually alive before letting them grab the flag...
- * but grabbing it before dying and then trying to grab it again since it dropped works..?
- * great anticheat.
- * anyway, everything else works normally as you'd expect with it
- * (using the bow, moving, melee probably also, etc.).
- * haven't tested the King of The Hill game mode yet,
- * but it'll probably work since the server probably doesn't check there...
+ * Hooks `Player.die` so you don't actually die.
  * @module
  */
-import { Category } from "@vape-rewrite/core";
-import { Mod } from "@vape-rewrite/core";
+import { SubModule } from "@vape-rewrite/core";
 import { createProxy } from "@vape-rewrite/core";
 import type { Player } from "@wq2/narrow-one-types/src/game";
 
 import gameRefs, { anyReady } from "@/utils/refs/game";
+import type GodMode from "../Godmode";
 
 let origProto: Player, origDie: Player["die"], hooked = false;
 
-export default class GodMode extends Mod {
-	name = "GodMode";
-	category = Category.UTILITY;
+export default class HookMode extends SubModule<GodMode> {
 	#hook() {
 		if (!origProto || !origDie) return;
 		hooked = true;
@@ -45,7 +35,7 @@ export default class GodMode extends Mod {
 		if (!player) return;
 		if (player.health === Infinity) player.health = 100;
 	}
-	protected onEnable(): void {
+	onEnable(): void {
 		anyReady.then(() => {
 			if (hooked) return;
 			const { player } = gameRefs;
@@ -54,7 +44,7 @@ export default class GodMode extends Mod {
 			this.#hook();
 		});
 	}
-	protected onDisable(): void {
+	onDisable(): void {
 		if (!hooked) return;
 		this.#unhook();
 	}
