@@ -128,4 +128,5 @@ export default defineConfig([
 	defineGame("vibeblox"),
 	defineGame("kirka"),
 	defineGame("rivals-shooter", [thing("@wq2/rivals-shooter-types")]),
+	defineGame("meeland")
 ]);
