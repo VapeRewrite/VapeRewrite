@@ -6,6 +6,9 @@ const game = {
 	get blocksRoom() {
 		return blocksRoom; // TODO
 	},
+	get player() {
+		return unsafeWindow.GameGlobals.playerEntity; // SON
+	},
 	get controller() {
 		return blocksRoom.controller;
 	}

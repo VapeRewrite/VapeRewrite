@@ -5,3 +5,4 @@
 
 import "./blocksRoomHook";
 import "./moveHook";
+import "./interactHook";

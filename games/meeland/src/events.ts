@@ -1,4 +1,4 @@
-import { Cancelable } from "@vape-rewrite/core";
+// import { Cancelable } from "@vape-rewrite/core";
 
 export interface MoveData {
 	dx: number;
@@ -14,10 +14,12 @@ export interface MoveData {
 }
 
 type ClientEvents = {
-	gameTick: void;
-	playerTick: Cancelable;
+	// gameTick: void;
+	// playerTick: Cancelable;
 	move: MoveData;
 	blocksRoom: any;
+	/** the number is `dt` */
+	interactUpdate: number;
 };
 
 export default ClientEvents;
