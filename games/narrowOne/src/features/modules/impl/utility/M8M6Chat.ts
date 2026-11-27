@@ -18,6 +18,7 @@ export default class M8M6Chat extends Mod {
 		const { chat } = instance;
 		if (!origProto) origProto = Object.getPrototypeOf(chat);
 		if (!origUpdateVisibility) origUpdateVisibility = origProto.updateVisibility;
+		return true;
 	}
 	protected onEnable(): void {
 		anyReady.then(() => {
