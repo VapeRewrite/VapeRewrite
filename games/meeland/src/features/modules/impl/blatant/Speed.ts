@@ -1,8 +1,6 @@
 import { Category } from "@vape-rewrite/core";
 import { Mod } from "@vape-rewrite/core";
 import Bus from "@/Bus";
-import game from "@/utils/refs/game";
-import getMovement from "@/utils/movement/getMoveDir";
 import type { MoveData } from "@/events";
 
 export default class Speed extends Mod {
