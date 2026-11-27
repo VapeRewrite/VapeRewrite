@@ -1,6 +1,7 @@
 import { Category, createProxy } from "@vape-rewrite/core";
 import { Mod } from "@vape-rewrite/core";
 import game from "@/utils/refs/game";
+import { ready } from "@/hooks/blocksRoomHook";
 
 let proto, origKnock: (v: [x?: number, y?: number, z?: number]) => void, hooked = false;
 
@@ -20,19 +21,21 @@ export default class Velocity extends Mod {
 	}
 
 	protected onEnable(): void {
-		proto ??= Object.getPrototypeOf(game.controller);
-		origKnock = proto.knock;
-		proto.knock = createProxy(origKnock, {
-			apply: (target, thisArg, argArray: [v: [x?: number, y?: number, z?: number]]) => {
-				const [[x, y, z]] = argArray;
-				const [h, v] = [this.#h, this.#v];
-				if (h === 0 && v === 0) {
-					return;
-				}
-				return Reflect.apply(target, thisArg, [[x * h, y * v, z * h]]);
-			},
+		ready.then(() => {
+			proto ??= Object.getPrototypeOf(game.controller);
+			origKnock = proto.knock;
+			proto.knock = createProxy(origKnock, {
+				apply: (target, thisArg, argArray: [v: [x?: number, y?: number, z?: number]]) => {
+					const [[x, y, z]] = argArray;
+					const [h, v] = [this.#h / 100, this.#v / 100];
+					if (h === 0 && v === 0) {
+						return;
+					}
+					return Reflect.apply(target, thisArg, [[x * h, y * v, z * h]]);
+				},
+			});
+			hooked = true;
 		});
-		hooked = true;
 	}
 	protected onDisable(): void {
 		if (!hooked || !proto || !origKnock) return;
@@ -41,6 +44,6 @@ export default class Velocity extends Mod {
 	}
 
 	getTag(): string {
-		return `${this.#hSetting}% ${this.#vSetting}%`;
+		return `${this.#h}% ${this.#v}%`;
 	}
 }
