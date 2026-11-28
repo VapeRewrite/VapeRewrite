@@ -15,7 +15,7 @@ export default class Fly extends Mod {
 	readonly verticalSpeedSetting = this.createSliderSetting("VerticalSpeed", 10, 0.1, 100, 0.1);
 
 	@Bus.Subscribe("move")
-	onTick(data: MoveData): void {
+	private onTick(data: MoveData): void {
 		const vSpeed = this.verticalSpeedSetting.value();
 		let yVelocity = 0;
 		const [up, down] = [isKeyDown("Space"), isKeyDown("Shift")];

@@ -20,7 +20,7 @@ export default class AntiVoid extends Mod {
 	}
 
 	@Bus.Subscribe("move")
-	onTick(data: MoveData): void {
+	private onTick(data: MoveData): void {
 		if (data.ground) return;
 		const predictedY = game.player.localPosition.y - data.dy;
 		const distToVoid = Math.abs(VOID_Y - predictedY);
