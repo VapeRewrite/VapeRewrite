@@ -26,7 +26,7 @@ export function hook() {
 		) {
 			let [pos, rot, setback] = [
 				argArray.slice(0, 3) as ArrayVec3,
-				argArray.slice(4, 5) as ArrayVec2,
+				argArray.slice(3, 5) as ArrayVec2,
 				argArray[5],
 			];
 			const wrap = new CancelableWrapper<ServerMove>({
@@ -36,9 +36,12 @@ export function hook() {
 				setback,
 			});
 			Bus.emit("serverMove", wrap);
-			const plr = wrap.data.player ?? thisArg;
 			[pos, rot, setback] = [wrap.data.pos, wrap.data.rot, wrap.data.setback];
-			if (!wrap.canceled) return Reflect.apply(target, plr, [...pos, ...rot, setback]);
+			if (wrap.canceled) {
+				console.warn("???");
+				return;
+			}
+			return Reflect.apply(target, thisArg, [...pos, ...rot, setback]);
 		},
 	});
 	prototype.sendPlayerDataToServer = createProxy(origSendPos, {
