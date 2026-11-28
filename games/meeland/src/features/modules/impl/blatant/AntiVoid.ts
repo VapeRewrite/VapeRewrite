@@ -24,7 +24,6 @@ export default class AntiVoid extends Mod {
 		if (data.ground) return;
 		const predictedY = game.player.localPosition.y - data.dy;
 		const distToVoid = Math.abs(VOID_Y - predictedY);
-		console.log(`d2v: VOID_Y - ${predictedY} = ${distToVoid}, max distance: ${this.#distance}.`)
 		if (distToVoid > this.#distance) {
 			return;
 		}
