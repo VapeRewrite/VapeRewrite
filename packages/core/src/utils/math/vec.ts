@@ -21,12 +21,18 @@ export class SimpleVec3 {
 	subtracted(from: SimpleVec3) {
 		return new SimpleVec3(this.x - from.x, this.y - from.y, this.z - from.z);
 	}
+	toArray(): ArrayVec3 {
+		return [this.x, this.y, this.z];
+	}
 
 	static fromFloatVec3(v: FloatVec3): SimpleVec3 {
 		return new SimpleVec3(v.x, v.y, v.z);
 	}
 	static fromThreeVec3(v: Vector3): SimpleVec3 {
 		return new SimpleVec3(v.x, v.y, v.z);
+	}
+	static fromArray(v: ArrayVec3): SimpleVec3 {
+		return new SimpleVec3(v[0], v[1], v[2]);
 	}
 }
 
