@@ -9,6 +9,9 @@ const game = {
 	get player() {
 		return unsafeWindow.GameGlobals.playerEntity; // SON
 	},
+	get interact() {
+		return blocksRoom.interact;
+	},
 	get controller() {
 		return blocksRoom.controller;
 	}
