@@ -38,7 +38,7 @@ export function hook() {
 			Bus.emit("serverMove", wrap);
 			const plr = wrap.data.player ?? thisArg;
 			[pos, rot, setback] = [wrap.data.pos, wrap.data.rot, wrap.data.setback];
-			if (!wrap.canceled) Reflect.apply(target, plr, [...pos, ...rot, setback]);
+			if (!wrap.canceled) return Reflect.apply(target, plr, [...pos, ...rot, setback]);
 		},
 	});
 	prototype.sendPlayerDataToServer = createProxy(origSendPos, {
