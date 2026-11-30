@@ -6,3 +6,4 @@
 import "./blocksRoomHook";
 import "./moveHook";
 import "./interactHook";
+import "./reportHook";
