@@ -6,6 +6,12 @@ import playcanvasRefs from "@/utils/refs/playcanvas";
 import { Category, SimpleVec3, type ArrayVec3 } from "@vape-rewrite/core";
 import { Mod } from "@vape-rewrite/core";
 
+// copied from the game's source code
+export const FACE_DX = [1, -1, 0, 0, 0, 0];
+export const FACE_DY = [0, 0, 1, -1, 0, 0];
+export const FACE_DZ = [0, 0, 0, 0, 1, -1];
+
+// 0 +X east, 1 -X west, 2 +Y top, 3 -Y bottom, 4 +Z south, 5 -Z north
 export const FACE_OFFSETS: ArrayVec3[] = [
 	[
 		1,
@@ -39,10 +45,12 @@ export const FACE_OFFSETS: ArrayVec3[] = [
 	]
 ];
 
-function sendPlace(x: number, y: number, z: number, face: number, slot: number) {
+function sendPlace(pos: SimpleVec3, face: number, slot: number) {
 	room.controller.flushReport();
 	room.controller.noteAction();
 	const id = room.inv.slots[slot][0];
+	const offsetVec = new SimpleVec3(FACE_DX[face], FACE_DY[face], FACE_DZ[face]);
+	const { x, y, z } = pos.added(offsetVec);
 	const rot = -1;
 	const msg = { x, y, z, f: face, i: slot, h: 0, r: rot };
 	playcanvasRefs.application.fire('NetworkManager:Send', 'bk.place', msg);
@@ -74,12 +82,12 @@ export default class Scaffold extends Mod {
 		if (data.ground) return;
 		const pos = game.player.localPosition;
 		const target = new SimpleVec3(
-			Math.round(pos.x),
-			Math.round(pos.y - 0.5),
-			Math.round(pos.z)
+			Math.floor(pos.x),
+			pos.y - 0.67,
+			Math.floor(pos.z)
 		);
 		const side = hasNeighbor(target);
 		if (side)
-			sendPlace(target.x, target.y, target.z, side[0], room.inv.sel);
+			sendPlace(target, side[0], room.inv.sel);
 	}
 }
