@@ -21,6 +21,11 @@ export class SimpleVec3 {
 	subtracted(from: SimpleVec3) {
 		return new SimpleVec3(this.x - from.x, this.y - from.y, this.z - from.z);
 	}
+
+	added(from: SimpleVec3): SimpleVec3 {
+		return new SimpleVec3(this.x + from.x, this.y + from.y, this.z + from.z);
+	}
+
 	toArray(): ArrayVec3 {
 		return [this.x, this.y, this.z];
 	}
