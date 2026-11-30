@@ -16,22 +16,36 @@ export interface MoveData {
 }
 
 export interface ReportData {
+	/** `this.pos.x` */
 	x: number,
+	/** `this.pos.y` */
 	y: number,
+	/** `this.pos.z` */
 	z: number,
-	/** direction */
-	w: number,
 	/**
-	* anticheat: simulation clock (the function itself converts to seconds & rounds the number, this is in raw ms)
-	* and the last server move applied (server/src/anticheat/MovementGuard.ts)
-	* `PlayerController.kcc._simTime`
+	* the character's facing (the others see it turned that way; first person: the look)
+	* `this.bodyYaw * DEG`
 	*/
+	w: number,
+	/** `Math.round(this.simTime * 1000) / 1000` */
 	s: number,
-	/** `PlayerController.netSync` */
+	/** `this.netSync` */
 	f: number,
-	/** a mode with slides: the flag for the others' clients */
-	k?: 1 | 0
-}
+	/** `Math.round(this.pitch * 10) / 10` */
+	a: number,
+	/**
+	 * bitflags for sneaking, sprinting, and flying.
+	 * `(this.sneaking ? 1 : 0) | (this.sprinting ? 2 : 0) | (this.flying ? 4 : 0) | (this.seat ? 8 : 0)`
+	 */
+	k: number,
+	/** selected item slot (or `0`): `this.room.inv?.sel ?? 0` */
+	e: number,
+	/**
+	* the version of 'bp' a client announces in its reports ('p' v)
+	* this is `POS_V`, which is currently `1`
+	*/
+	v: number
+};
 
 type ClientEvents = {
 	// gameTick: void;
