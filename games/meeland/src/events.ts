@@ -15,6 +15,13 @@ export interface MoveData {
 	ceiling: boolean;
 }
 
+export interface RivalsMoveData {
+	dt: number;
+	simTime: number;
+	y: number;
+	ground: boolean;
+}
+
 export interface ReportData {
 	/** `this.pos.x` */
 	x: number,
@@ -47,14 +54,41 @@ export interface ReportData {
 	v: number
 };
 
+export interface RivalsReportData {
+	/** `this.pos.x` */
+	x: number,
+	/** `this.pos.y` */
+	y: number,
+	/** `this.pos.z` */
+	z: number,
+	/** `this.yaw * DEG` */
+	w: number,
+	/** `Math.round(this.kcc._simTime * 1000) / 1000` */
+	s: number,
+	/** `this.pc.netSync` */
+	f: number,
+	/** `Math.round(this.aimPitch() * 10) / 10` */
+	a: number,
+	/**
+	* bitflags or whatever:
+	* `(this.sliding ? 1 : 0) | (this.aiming ? 2 : 0) | (this.crouching ? 4 : 0)`
+	*/
+	k: number,
+	/** held item: `this.slot` */
+	e: number
+}
+
 type ClientEvents = {
 	// gameTick: void;
 	// playerTick: Cancelable;
 	move: MoveData;
+	rivalsMove: RivalsMoveData;
 	blocksRoom: any;
+	rivalsRoom: any;
 	/** the number is `dt` */
 	interactUpdate: number;
 	report: CancelableWrapper<ReportData>;
+	rivalsReport: CancelableWrapper<RivalsReportData>;
 };
 
 export default ClientEvents;

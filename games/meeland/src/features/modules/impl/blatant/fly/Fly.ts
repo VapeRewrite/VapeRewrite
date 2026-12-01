@@ -3,7 +3,7 @@ import { Mod } from "@vape-rewrite/core";
 
 import Bus from "@/Bus";
 import isKeyDown from "@/utils/input/key";
-import type { MoveData, ReportData } from "@/events";
+import type { MoveData, ReportData, RivalsMoveData, RivalsReportData } from "@/events";
 
 
 export default class Fly extends Mod {
@@ -52,6 +52,32 @@ export default class Fly extends Mod {
 			data.dz *= speed;
 		}
 		data.dy = yVelocity;
+	}
+
+	@Bus.Subscribe("rivalsMove")
+	private onMove(data: RivalsMoveData) {
+		this.#ground = data.ground;
+		if (data.ground) this.#bypassTick = 0;
+		const vSpeed = this.#verticalSpeed;
+		let yVelocity = 0;
+		const [up, down] = [isKeyDown("Space"), isKeyDown("LeftShift")];
+		if (up && !down) {
+			yVelocity = vSpeed;
+		} else if (down && !up) {
+			yVelocity = -vSpeed;
+		}
+		data.y = yVelocity;
+		if (this.#bypass) data.simTime = NaN;
+	}
+
+	@Bus.Subscribe("rivalsReport")
+	private onReport2({ data }: CancelableWrapper<RivalsReportData>) {
+		if (this.#bypass) data.s = NaN;
+		if (this.#ground) return void (this.#bypassTick = 0); // SON
+		if (this.#bypassTick % 2 === 0) {
+			data.y -= 0.08;
+		}
+		this.#bypassTick++;
 	}
 
 	@Bus.Subscribe("report")
