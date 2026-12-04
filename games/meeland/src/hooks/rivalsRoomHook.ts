@@ -1,12 +1,14 @@
 import Bus from "@/Bus";
-import { playcanvasReady } from "@/utils/refs/playcanvas";
+import { onModeLoad } from "@/utils/events/startEvents";
+import playcanvasRefs from "@/utils/refs/playcanvas";
 import { createProxy } from "@vape-rewrite/core";
 
 let rivalsRoomProto, origSetup: (tex) => void;
 
 export let rivalsRoom;
 
-function hook(app: any): Promise<void> {
+function hook(): Promise<void> {
+	const {application: app} = playcanvasRefs;
 	const { _scripts: {rivalsRoom: rrScript} } = app.scripts;
 	rivalsRoomProto = rrScript.prototype;
 	console.log(rivalsRoomProto);
@@ -24,4 +26,4 @@ function hook(app: any): Promise<void> {
 	});
 }
 
-export const ready = playcanvasReady.then(hook);
+export const ready = onModeLoad("Rivals").then(hook);
