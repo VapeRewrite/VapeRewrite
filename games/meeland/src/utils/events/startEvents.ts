@@ -10,9 +10,6 @@ export function onModeLoad(...names: string[]) {
 	return promises.get(names)!.promise;
 }
 
-function hookLoadingStart() {
-}
-
 interface EventHandle { callback: Function, handler: unknown; name: string; scope: unknown; _once: boolean; _removed: boolean; get remove(): boolean; };
 
 playcanvasReady.then(app => {
