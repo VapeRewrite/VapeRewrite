@@ -9,6 +9,7 @@ Also supports:
 - [Narrow one (CLASSIC, game servers are down so host your own)](https://classic.narrow.one)
 - [WaybackHQ (devs broke the game.waybackhq.com server this uses for multiplayer servers & fetching schemas at load time, so its also broken)](https://waybackhq.com)
 - [Kirka.io](https://kirka.io) (see [its own ReadME](games/kirka/ReadME.md))
+- [Meeland.io](https://meeland.io) (but only for Bedwars, since everything else is boring.)
 
 ## A note on developer console injection
 
