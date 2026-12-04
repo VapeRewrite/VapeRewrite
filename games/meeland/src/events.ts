@@ -85,6 +85,7 @@ type ClientEvents = {
 	rivalsMove: RivalsMoveData;
 	blocksRoom: any;
 	rivalsRoom: any;
+	infectionRoom: any;
 	/** the number is `dt` */
 	interactUpdate: number;
 	report: CancelableWrapper<ReportData>;
