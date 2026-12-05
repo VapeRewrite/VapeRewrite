@@ -8,7 +8,8 @@
 			"extensions": [
 				"streetsidesoftware.code-spell-checker",
 				"bierner.github-markdown-preview",
-				"editorconfig.editorconfig"
+				"editorconfig.editorconfig",
+				"oxc.oxc"
 			]
 		}
 	},
