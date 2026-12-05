@@ -8,6 +8,7 @@ import Velocity from "./features/modules/impl/combat/Velocity";
 import KillAura from "./features/modules/impl/blatant/KillAura";
 import AntiVoid from "./features/modules/impl/blatant/AntiVoid";
 import Scaffold from "./features/modules/impl/blatant/Scaffold";
+import AdBypass from "./features/modules/impl/utility/AdBypass";
 
 create(
 	new Velocity,
@@ -17,5 +18,6 @@ create(
 	new Scaffold,
 	new AntiVoid,
 	new SafeWalk,
-	new Sprint
+	new Sprint,
+	new AdBypass
 );

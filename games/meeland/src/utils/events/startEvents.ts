@@ -28,7 +28,7 @@ playcanvasReady.then(app => {
 	const origCb = cb.callback;
 	let cbOnFinish: () => void | undefined;
 	{
-		const cbs = callbackMap.get("Loading:Hold");
+		const cbs = callbackMap.get("Loading:Hold") ?? (callbackMap.set("Loading:Hold", []).get("Loading:Hold"));
 		function tryHook(cb: EventHandle) {
 			cb.callback = createProxy(origCb, {
 				apply(target, thisArg, argArray: []) {
