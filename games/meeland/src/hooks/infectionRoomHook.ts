@@ -14,7 +14,6 @@ function hook(): Promise<void> {
 	return new Promise<void>(res => {
 		roomProto.initialize = createProxy(origInit, {
 			apply(target, thisArg, argArray) {
-				console.info("NIGGALINKHOOK30000:", thisArg);
 				const result = Reflect.apply(target, thisArg, argArray);
 				Bus.emit("infectionRoom", thisArg);
 				infectionRoom = thisArg;
