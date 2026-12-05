@@ -74,7 +74,7 @@ function hasNeighbor(at: SimpleVec3): [i: number, offset: ArrayVec3] | undefined
 // }
 
 export default class Scaffold extends Mod {
-	public name = "Scaffold";
+	public name = "BrokenScaffold";
 	public category = Category.BLATANT;
 
 	@Bus.Subscribe("move")
