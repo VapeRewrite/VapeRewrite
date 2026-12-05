@@ -9,5 +9,7 @@ import "./utils/refs/playcanvas";
 import { initApp } from "@vape-rewrite/ui";
 
 import { initHudSystem } from "@/features/hud";
+import { showNotification } from "@vape-rewrite/ui-api";
 initApp();
 initHudSystem();
+showNotification("Notice", "This only supports BedWars", "warning", 2e3);
