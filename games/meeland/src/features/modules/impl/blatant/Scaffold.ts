@@ -1,10 +1,17 @@
 import Bus from "@/Bus";
-import type { MoveData } from "@/events";
 import { blocksRoom as room } from "@/hooks/blocksRoomHook";
 import game from "@/utils/refs/game";
 import playcanvasRefs from "@/utils/refs/playcanvas";
 import { Category, SimpleVec3, type ArrayVec3 } from "@vape-rewrite/core";
 import { Mod } from "@vape-rewrite/core";
+
+// more copying from the game's source code
+/** the first block id past the items (256..1023 are items: items.js) */
+export const EXT_BLOCK = 1024;
+/** size of the per-id tables below: block ids are 1..255 and EXT_BLOCK..N_BLOCKS - 1 */
+export const N_BLOCKS = 2048;
+
+const isBlockId = (id: number) => (id > 0 && id < 256) || (id >= EXT_BLOCK && id < N_BLOCKS);
 
 // copied from the game's source code
 export const FACE_DX = [1, -1, 0, 0, 0, 0];
@@ -113,12 +120,33 @@ function hasNeighbor(at: SimpleVec3): [i: number, offset: ArrayVec3] | undefined
 // 	}
 // }
 
+/**
+ * @returns all slots that have blocks, sorted by the most amount of blocks.
+ */
+function getBlockSlots() {
+	const { slots }: { slots: ([id: number, amount: number] | null)[] } = room.inv;
+	const a = Object.entries(slots).filter(([k, x]) => x !== null && isBlockId(x[0])).sort(([k, [a, b]]) => {
+		if (a == null && b == null) return 0;
+		return b[1] - a[1];
+	});
+	const mapped: [k: number, v: [id: number, amount: number]][] = a.map(([k, v]) => [+k, v]);
+	return mapped;
+}
+
+function getSlot(): number {
+	const { slots, sel } = room.inv;
+	if (slots[sel] != null && isBlockId(slots[sel][0])) {
+		return sel;
+	}
+	return getBlockSlots()[0]?.[0];
+}
+
 export default class Scaffold extends Mod {
 	public name = "Scaffold";
 	public category = Category.BLATANT;
 
 	@Bus.Subscribe("move")
-	private onMove(data: MoveData) {
+	private onMove() {
 		const pos = game.player.localPosition;
 		const target = new SimpleVec3(
 			Math.floor(pos.x),
@@ -127,9 +155,9 @@ export default class Scaffold extends Mod {
 		);
 		const side = hasNeighbor(target);
 		if (side) {
-			const opposite = OPPOSITE_FACE[side[0]];
-			console.log("target=", target, "side=", side, "opposite=", opposite, "localPosition=", pos);
-			sendPlace(target, opposite, room.inv.sel);
+			const slot = getSlot();
+			if (!slot) return;
+			sendPlace(target, OPPOSITE_FACE[side[0]], slot);
 		}
 	}
 }
