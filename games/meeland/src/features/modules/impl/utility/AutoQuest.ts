@@ -39,7 +39,7 @@ function isQuestCompleted(q: Quest) {
 
 function allQuests() {
 	const { bw: { menu } } = room;
-	const quests: Quest[] = Array.from({ length: TOTAL_QUESTS });
+	const quests: Quest[] = [];
 	for (const set of QUEST_SETS) {
 		const setQuests: Quest[] = menu.quests(set);
 		quests.push(...setQuests);
