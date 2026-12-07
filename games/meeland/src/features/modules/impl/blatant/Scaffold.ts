@@ -2,6 +2,7 @@ import Bus from "@/Bus";
 import { blocksRoom as room } from "@/hooks/blocksRoomHook";
 import game from "@/utils/refs/game";
 import playcanvasRefs from "@/utils/refs/playcanvas";
+import sendPacket from "@/utils/sendPacket";
 import { Category, SimpleVec3, type ArrayVec3 } from "@vape-rewrite/core";
 import { Mod } from "@vape-rewrite/core";
 
@@ -98,7 +99,7 @@ function sendPlace(pos: SimpleVec3, face: number, slot: number) {
 		r: -1
 	};
 
-	playcanvasRefs.application.fire('NetworkManager:Send', 'bk.place', msg);
+	sendPacket('bk.place', msg);
 
 	room.chunks.setBlock(pos.x, pos.y, pos.z, id);
 }

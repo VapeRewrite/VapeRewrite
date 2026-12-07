@@ -1,6 +1,7 @@
 import Bus from "@/Bus";
 import { blocksRoom as room } from "@/hooks/blocksRoomHook";
 import findTargets from "@/utils/findTargets";
+import sendPacket from "@/utils/sendPacket";
 import { Category } from "@vape-rewrite/core";
 import { Mod } from "@vape-rewrite/core";
 
@@ -9,7 +10,7 @@ import { Mod } from "@vape-rewrite/core";
  */
 function sendHit(target: string) {
 	if (!room.mayHit(target)) return;
-	playcanvasRefs.application.fire("NetworkManager:Send", "bk.hit", {t: target});
+	sendPacket("bk.hit", { t: target });
 	room.held.swing();
     room.swingArm(false);
     room.audio?.play('swing', { volume: 0.7 });
