@@ -1,7 +1,6 @@
 import Bus from "@/Bus";
 import { blocksRoom as room } from "@/hooks/blocksRoomHook";
-import game from "@/utils/refs/game";
-import playcanvasRefs from "@/utils/refs/playcanvas";
+import findTargets from "@/utils/findTargets";
 import { Category } from "@vape-rewrite/core";
 import { Mod } from "@vape-rewrite/core";
 
@@ -39,12 +38,6 @@ export default class KillAura extends Mod {
 
 	@Bus.Subscribe("interactUpdate")
 	private onTick() {
-		const localPos = game.player.localPosition;
-		for (const [sid, p] of room.remotes) {
-			const dist = localPos.distance(p);
-			console.log(`distance from local player to ${p.x} ${p.y} ${p.z}: ${dist}`);
-			if (dist >= this.#range) continue;
-			sendHit(sid);
-		}
+		findTargets(this.#range).forEach(([sid]) => sendHit(sid));
 	}
 }
