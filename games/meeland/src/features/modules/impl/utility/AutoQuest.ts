@@ -4,9 +4,9 @@
  * @module
  */
 import { blocksRoom as room } from "@/hooks/blocksRoomHook";
-import playcanvasRefs, { playcanvasReady } from "@/utils/refs/playcanvas";
+import { playcanvasReady } from "@/utils/refs/playcanvas";
 import sendPacket from "@/utils/sendPacket";
-import { Category, createProxy } from "@vape-rewrite/core";
+import { Category } from "@vape-rewrite/core";
 import { Mod } from "@vape-rewrite/core";
 
 /** extracted from the game, bedwars-menu.js line 479 in buildQuests. */
@@ -63,10 +63,14 @@ export default class AutoQuest extends Mod {
 		sendPacket("bw.claim", { id });
 	}
 
+	#handleQuest() {
+		for (const quest of allQuests().filter(isQuestCompleted))
+			this.#claimQuest(quest.id);
+	}
+
 	protected onEnable() {
 		playcanvasReady.then(() => {
-			for (const quest of allQuests().filter(isQuestCompleted))
-				this.#claimQuest(quest.id);
+			this.#handleQuest();
 		});
 	}
 }
