@@ -10,6 +10,7 @@ import AntiVoid from "./features/modules/impl/blatant/AntiVoid";
 import Scaffold from "./features/modules/impl/blatant/Scaffold";
 import AdBypass from "./features/modules/impl/utility/AdBypass";
 import AutoQuest from "./features/modules/impl/utility/AutoQuest";
+import AutoStars from "./features/modules/impl/utility/AutoStars";
 
 create(
 	new Velocity,
@@ -21,5 +22,6 @@ create(
 	new SafeWalk,
 	new Sprint,
 	new AdBypass,
-	new AutoQuest
+	new AutoQuest,
+	new AutoStars
 );
