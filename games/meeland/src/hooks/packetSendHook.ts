@@ -21,6 +21,12 @@ export function hook() {
 				return Reflect.apply(target, thisArg, argArray);
 		}
 	}, ["bind", "call"]);
+	const cbs = app._callbacks.get("NetworkManager:Send");
+	// in the case of the callback being registered before we patch the method,
+	// we need to replace this in order for it to actually be called.
+	for (const cb of cbs) {
+		if (cb.callback === origSend) cb.callback = proto.send;
+	}
 }
 
 export const ready = playcanvasReady.then(hook);
