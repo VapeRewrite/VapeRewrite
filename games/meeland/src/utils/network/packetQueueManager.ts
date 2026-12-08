@@ -1,6 +1,6 @@
 // TODO: support queueing S2C packets?
 
-import { Priority, type CancelableWrapper, type SimpleVec3 } from "@vape-rewrite/core";
+import { Priority, SimpleVec3, type CancelableWrapper } from "@vape-rewrite/core";
 import type { Material, Mesh } from "three";
 
 import Bus from "@/Bus";
@@ -47,7 +47,9 @@ export default new (class PacketQueueManager {
 	#posBox?: Mesh;
 
 	get serverPos(): SimpleVec3 | undefined {
-		return undefined; // TODO
+		const pkt = this.packetQueue.find((p) => p.packet.id === "p")?.packet;
+		if (!pkt) return undefined;
+		return SimpleVec3.fromFloatVec3(pkt.data);
 	}
 
 	// get serverRot(): Rotation | undefined {
