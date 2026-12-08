@@ -36,11 +36,7 @@ export default class Chams extends Mod {
 		}
 		for (const c of Array.from(room.characters.chars.values())) {
 			if (c.local && !this.#forSelf) continue;
-			const mmats: { depthTest: boolean; _three: ShaderMaterial; }[] = c
-				.skins
-				._children
-				.flatMap(x => x.render._meshInstances)
-				.map(x => x.material);
+			const mmats: { depthTest: boolean; _three: ShaderMaterial; }[] = c.mats.map(x => x.mat);
 			for (const mat of mmats) {
 				if (!mat.depthTest) continue;
 				mat.depthTest = false;
