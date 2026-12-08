@@ -26,10 +26,10 @@ export default class Chams extends Mod {
 	}
 
 	protected onDisable() {
-		if (!room) ready.then(() => this.#restore());
+		if (room) this.#restore(); // if there's no room, then changes wouldn't apply... duh
 	}
 
-	#hook() {
+	#hook(room: any) {
 		if (savedMats.length > 0) {
 			this.#restore();
 		}
@@ -50,13 +50,13 @@ export default class Chams extends Mod {
 	}
 
 	@Bus.Subscribe("blocksRoom")
-	private hook() {
-		this.#hook();
+	private hook(room: any) {
+		this.#hook(room);
 	}
 
 	protected onEnable(): void {
 		// if there's already a room,
 		// then it'd be called by the `blocksRoom` event handler.
-		if (room) this.#hook();
+		if (room) this.#hook(room);
 	}
 }
