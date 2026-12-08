@@ -5,6 +5,8 @@ import { getRandomArbitrary } from "@vape-rewrite/core";
 
 import Bus from "@/Bus";
 import packetQueueManager, { Action, type Packet, type PacketOutcome } from "@/utils/network/packetQueueManager";
+import findTargets from "@/utils/findTargets";
+import game from "@/utils/refs/game";
 
 type Target = any; // TODO
 
@@ -47,7 +49,7 @@ export default class FakeLag extends Mod {
 
 	#flushPreconditions<X>(packet: Packet<X>): boolean {
 		if (this.#flushOnAction) {
-			return true; // TODO
+			return packet.id === "bk.hit";
 		}
 
 		return false;
@@ -74,15 +76,14 @@ export default class FakeLag extends Mod {
 		if (targets.length === 0) return;
 
 		const svPos = packetQueueManager.serverPos; // CAN BE UNDEFINED
-		const playerPos = Miniblox.player.pos;
+		const playerPos = game.player.localPosition;
 		const srvPos = svPos
 			? SimpleVec3.fromFloatVec3(svPos)
-			: SimpleVec3.fromFloatVec3(Miniblox.player.pos);
-		const serverPos = playerPos.clone().setX(srvPos.x).setY(srvPos.y).setZ(srvPos.z);
+			: SimpleVec3.fromFloatVec3(playerPos);
 
-		const serverDistance = Math.min(...targets.map((e) => e.pos.distanceTo(serverPos)));
+		const serverDistance = Math.min(...targets.map((e) => SimpleVec3.fromFloatVec3(e).distanceTo(srvPos)));
 
-		const clientDistance = Math.min(...targets.map((e) => e.pos.distanceTo(Miniblox.player.pos)));
+		const clientDistance = Math.min(...targets.map((e) => SimpleVec3.fromFloatVec3(e).distanceTo(playerPos)));
 
 		if (serverDistance < clientDistance) {
 			return;
