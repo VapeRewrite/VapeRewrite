@@ -4,8 +4,8 @@ import { Mod } from "@vape-rewrite/core";
 import Bus from "@/Bus";
 import { Action, type PacketOutcome } from "@/utils/network/packetQueueManager";
 
-export default class FakeLag extends Mod {
-	public name = "FakeLag";
+export default class Blink extends Mod {
+	public name = "Blink";
 	// you can config FakeLag to be legit-looking.
 	public category = Category.UTILITY;
 

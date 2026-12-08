@@ -4,6 +4,7 @@
  */
 
 import "./blocksRoomHook";
+import "./packetSendHook";
 // TODO(rivals): once I implement sufficient features, these can be restored.
 // import "./rivalsRoomHook";
 // import "./rivalsMoveHook";

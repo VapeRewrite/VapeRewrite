@@ -1,3 +1,4 @@
+import { origSend } from "@/hooks/packetSendHook";
 import playcanvasRefs from "./refs/playcanvas";
 
 export default function sendPacket(id: string, data: unknown) {
@@ -5,5 +6,5 @@ export default function sendPacket(id: string, data: unknown) {
 }
 
 export function sendSilently(id: string, data: unknown) {
-
+	origSend(id, data);
 }

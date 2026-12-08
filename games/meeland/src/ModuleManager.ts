@@ -11,6 +11,7 @@ import Scaffold from "./features/modules/impl/blatant/Scaffold";
 import AdBypass from "./features/modules/impl/utility/AdBypass";
 import AutoQuest from "./features/modules/impl/utility/AutoQuest";
 import AutoStars from "./features/modules/impl/utility/AutoStars";
+import Blink from "./features/modules/impl/utility/Blink";
 
 create(
 	new Velocity,
@@ -23,5 +24,6 @@ create(
 	new Sprint,
 	new AdBypass,
 	new AutoQuest,
-	new AutoStars
+	new AutoStars,
+	new Blink
 );

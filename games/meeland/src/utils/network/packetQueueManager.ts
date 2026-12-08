@@ -4,9 +4,9 @@ import { Priority, type CancelableWrapper, type SimpleVec3 } from "@vape-rewrite
 import type { Material, Mesh } from "three";
 
 import Bus from "@/Bus";
-import Rotation, { type IRotation } from "../aiming/rotation";
 import THREE from "../refs/three";
 import { sendSilently } from "../sendPacket";
+import playcanvasRefs from "../refs/playcanvas";
 
 export class PacketRecord<T> {
 	constructor(
@@ -27,6 +27,9 @@ export class PacketOutcome<P> {
 		public action: Action,
 	) {}
 }
+
+// copied from physics.js
+const PLAYER_H = 1.8;
 
 enum PreAction {
 	PASS,
@@ -78,7 +81,7 @@ export default new (class PacketQueueManager {
 		sendSilently(record.packet.id, record.packet.data);
 	}
 
-	flush(when?: (p: PacketRecord<AnyPacket>) => boolean) {
+	flush(when?: (p: PacketRecord<Packet<unknown>>) => boolean) {
 		this.packetQueue = this.packetQueue.filter((p) => {
 			const result = when?.(p) ?? true;
 
@@ -95,7 +98,7 @@ export default new (class PacketQueueManager {
 	}
 
 	@Bus.Subscribe("sendPacket", Priority.FINAL_DECISION)
-	private onPacket<X>(e: CancelableWrapper<Packet<X>>) {
+	private onPacket(e: CancelableWrapper<Packet<unknown>>) {
 		if (e.canceled) return;
 		switch (this.#preProcessing(e.data)) {
 			case PreAction.PASS:
@@ -137,7 +140,7 @@ export default new (class PacketQueueManager {
 	}
 
 	#initPosBox() {
-		const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, Miniblox.player.height, 1));
+		const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, PLAYER_H, 1));
 		this.#posBox = mesh;
 		const mtr = mesh.material as Material;
 		mtr.depthTest = false;
@@ -145,13 +148,11 @@ export default new (class PacketQueueManager {
 		mtr.opacity = 0.5;
 		mesh.renderOrder = 6;
 		mesh.visible = true;
-		// Miniblox.game.gameScene.ambientMeshes.add(
-		// 	mesh as unknown as Parameters<typeof Miniblox.game.gameScene.ambientMeshes.add>[0],
-		// );
+		playcanvasRefs.application.scene.layers.layerNameMap.get("World").transparentScene.add(mesh);
 		return mesh;
 	}
 
-	@Subscribe("gameTick")
+	@Bus.Subscribe("interactUpdate")
 	private onRender() {
 		if (!this.lagging) {
 			this.#hidePosBox();
