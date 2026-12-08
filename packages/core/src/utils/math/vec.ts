@@ -26,6 +26,14 @@ export class SimpleVec3 {
 		return new SimpleVec3(this.x + from.x, this.y + from.y, this.z + from.z);
 	}
 
+	distanceTo(other: SimpleVec3) {
+		return Math.sqrt(this.distanceToSquared(other));
+	}
+	distanceToSquared(other: SimpleVec3) {
+		const dx = this.x - other.x, dy = this.y - other.y, dz = this.z - other.z;
+		return dx * dx + dy * dy + dz * dz;
+	}
+
 	toArray(): ArrayVec3 {
 		return [this.x, this.y, this.z];
 	}

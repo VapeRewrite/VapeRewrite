@@ -1,6 +1,7 @@
 // import { Cancelable } from "@vape-rewrite/core";
 
 import type { CancelableWrapper } from "@vape-rewrite/core";
+import type { Packet, PacketOutcome } from "./utils/network/packetQueueManager";
 
 export interface MoveData {
 	dx: number;
@@ -90,6 +91,8 @@ type ClientEvents = {
 	interactUpdate: number;
 	report: CancelableWrapper<ReportData>;
 	rivalsReport: CancelableWrapper<RivalsReportData>;
+	sendPacket: CancelableWrapper<Packet<unknown>>;
+	queueC2SPacket: PacketOutcome<unknown>;
 };
 
 export default ClientEvents;
