@@ -10,6 +10,8 @@ import game from "@/utils/refs/game";
 
 type Target = any; // TODO
 
+const ACTION_PACKETS: (string | number)[] = ["bk.hit", "bk.place"];
+
 export default class FakeLag extends Mod {
 	public name = "FakeLag";
 	// you can config FakeLag to be legit-looking.
@@ -49,7 +51,7 @@ export default class FakeLag extends Mod {
 
 	#flushPreconditions<X>(packet: Packet<X>): boolean {
 		if (this.#flushOnAction) {
-			return packet.id === "bk.hit";
+			return ACTION_PACKETS.includes(packet.id);
 		}
 
 		return false;

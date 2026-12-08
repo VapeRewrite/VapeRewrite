@@ -38,7 +38,7 @@ enum PreAction {
 }
 
 export interface Packet<T> {
-	id: string;
+	id: string | number;
 	data: T;
 }
 
@@ -94,35 +94,39 @@ export default new (class PacketQueueManager {
 	}
 
 	#preProcessing<X>(pkt: Packet<X>): PreAction {
-		// if (isC2S("SPacketMessage", pkt)) return PreAction.PASS;
-		// if (isC2S("SPacketRespawn", pkt)) return PreAction.FLUSH;
+		if (pkt.id === 1 /*chat*/) return PreAction.PASS;
+		if (pkt.id === "bk.respawn") return PreAction.FLUSH;
 		return PreAction.GO;
 	}
 
 	@Bus.Subscribe("sendPacket", Priority.FINAL_DECISION)
 	private onPacket(e: CancelableWrapper<Packet<unknown>>) {
 		if (e.canceled) return;
-		switch (this.#preProcessing(e.data)) {
-			case PreAction.PASS:
-				return;
-			case PreAction.FLUSH:
-				// this.packetQueue.push(new PacketRecord(e.data, Date.now()));
-				// e.cancel(); // what was I thinking while doing this :sob:
-				this.flush();
-				return;
-			case PreAction.GO:
-				break;
-		}
+		try {
+			switch (this.#preProcessing(e.data)) {
+				case PreAction.PASS:
+					return;
+				case PreAction.FLUSH:
+					// this.packetQueue.push(new PacketRecord(e.data, Date.now()));
+					// e.cancel(); // what was I thinking while doing this :sob:
+					this.flush();
+					return;
+				case PreAction.GO:
+					break;
+			}
 
-		const outcome = new PacketOutcome(e.data, Action.FLUSH);
+			const outcome = new PacketOutcome(e.data, Action.FLUSH);
 
-		Bus.emit("queueC2SPacket", outcome);
+			Bus.emit("queueC2SPacket", outcome);
 
-		if (outcome.action === Action.FLUSH) this.flush();
+			if (outcome.action === Action.FLUSH) this.flush();
 
-		if (outcome.action === Action.QUEUE) {
-			this.packetQueue.push(new PacketRecord(outcome.packet, Date.now()));
-			e.cancel();
+			if (outcome.action === Action.QUEUE) {
+				this.packetQueue.push(new PacketRecord(outcome.packet, Date.now()));
+				e.cancel();
+			}
+		} catch (e) {
+			console.error(e);
 		}
 	}
 

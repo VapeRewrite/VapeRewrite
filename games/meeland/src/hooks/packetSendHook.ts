@@ -4,7 +4,7 @@ import playcanvasRefs, { playcanvasReady } from "@/utils/refs/playcanvas";
 import { CancelableWrapper, createProxy } from "@vape-rewrite/core";
 
 let proto;
-export let origSend: (id: string, data: unknown) => void;
+export let origSend: (id: string|number, data: unknown) => void;
 
 export function hook() {
 	const app = playcanvasRefs.application;
