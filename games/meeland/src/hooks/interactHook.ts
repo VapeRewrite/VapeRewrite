@@ -10,7 +10,9 @@ Bus.once("blocksRoom", room => {
 	proto.update = createProxy(origUpdate, {
 		apply(target, thisArg, argArray: [dt: number]) {
 			Bus.emit("interactUpdate", argArray[0]);
-			return Reflect.apply(target, thisArg, argArray);
+			const r = Reflect.apply(target, thisArg, argArray);
+			Bus.emit("postInteractUpdate", argArray[0]);
+			return r;
 		},
 	})
 });

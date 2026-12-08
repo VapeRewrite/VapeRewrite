@@ -1,40 +1,73 @@
 import Bus from "@/Bus";
 import { blocksRoom as room } from "@/hooks/blocksRoomHook";
-import { Category, createProxy } from "@vape-rewrite/core";
+import tryBreakBlock from "@/utils/breakBlock";
+import game from "@/utils/refs/game";
+import { Category, SimpleVec3 } from "@vape-rewrite/core";
 import { Mod } from "@vape-rewrite/core";
 
-type Box = [x0: number, y0: number, z0: number, x1: number, y1: number, z1: number];
-interface Hit {
-	x: number;
-	y: number;
-	z: number;
-	id?: number;
-	face?: number;
-	dist?: number;
-	box: Box;
-};
+//#region server/src/shared/blocks/furniture.js
+/** the 16 colours (blocks.js COLORS: the wool's) */
+const BED_COLORS = [
+    'white', 'orange', 'magenta', 'light_blue', 'yellow', 'lime', 'pink', 'gray',
+    'light_gray', 'cyan', 'purple', 'blue', 'brown', 'green', 'red', 'black'
+];
+const BED_FIRST = 1470;
+const isBed = (id: number) => id >= BED_FIRST && id < BED_FIRST + (BED_COLORS.length * 8);
+//#end
 
-function tryBreakBlock(hit: Hit, dt: number) {
-	const { interact } = room;
-	interact.digging.bind(createProxy(interact, {
-		get(target, p, receiver) {
-			if (p === "hit") return hit;
-			return Reflect.get(target, p, receiver);
+class Target {
+	#breakPromise: Promise<void>;
+	#breakAbort: AbortController;
+	constructor(public pos: SimpleVec3, public id: number) { }
+
+	break(dt: number) {
+		if (!this.#breakPromise) {
+			const abort = new AbortController();
+			tryBreakBlock(this.pos, dt, this.id, abort);
+			this.#breakAbort = abort;
 		}
-	}))(dt);
+		return this.#breakPromise;
+	}
+	abortBreak() {
+		this.#breakAbort.abort();
+	}
 }
-
 export default class Breaker extends Mod {
 	public name = "Breaker";
 	public category = Category.MINIGAMES;
 
-	#targets: Hit[] = [];
+	#targets: Target[] = [];
+
+	#findBeds() {
+		const reach: number = room.interact.reach();
+		const rounded = Math.round(reach);
+		const localPos = SimpleVec3.fromFloatVec3(game.player.localPosition);
+		x: for (let ox = -rounded; ox < rounded; ox++) {
+			for (let oy = -rounded; oy < rounded; oy++) {
+				for (let oz = -rounded; oz < rounded; oz++) {
+					if (ox === 0 && oy === 0 && oz === 0) continue x;
+					const id: number = room.chunks.get(localPos.x + ox, localPos.y + oy, localPos.z + oz);
+					if (id === 0) continue;
+					if (!isBed(id)) continue;
+					const pos = localPos.added(new SimpleVec3(ox, oy, oz));
+					const dist = localPos.distanceTo(pos);
+					if (dist > reach) continue;
+					this.#targets.push(new Target(pos, id));
+				}
+			}
+		}
+	}
+
+	protected onDisable(): void {
+		this.#targets.forEach(x => x.abortBreak());
+	}
 
 	@Bus.Subscribe("interactUpdate")
 	private onTick(dt: number) {
 		if (this.#targets.length > 0) {
-			for (const target of this.#targets) tryBreakBlock(target, dt);
-			return;
+			for (const target of this.#targets) target.break(dt);
+		} else {
+			this.#findBeds();
 		}
 	}
 }

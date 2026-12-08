@@ -89,6 +89,8 @@ type ClientEvents = {
 	infectionRoom: any;
 	/** the number is `dt` */
 	interactUpdate: number;
+	/** the number is `dt` */
+	postInteractUpdate: number;
 	report: CancelableWrapper<ReportData>;
 	rivalsReport: CancelableWrapper<RivalsReportData>;
 	sendPacket: CancelableWrapper<Packet<unknown>>;

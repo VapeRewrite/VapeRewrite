@@ -13,6 +13,7 @@ import AutoQuest from "./features/modules/impl/utility/AutoQuest";
 import AutoStars from "./features/modules/impl/utility/AutoStars";
 import Blink from "./features/modules/impl/utility/Blink";
 import FakeLag from "./features/modules/impl/utility/FakeLag";
+import Breaker from "./features/modules/impl/minigames/Breaker";
 
 create(
 	new Velocity,
@@ -27,5 +28,6 @@ create(
 	new AutoQuest,
 	new AutoStars,
 	new Blink,
-	new FakeLag
+	new FakeLag,
+	new Breaker
 );
