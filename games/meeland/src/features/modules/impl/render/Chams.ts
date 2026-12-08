@@ -29,8 +29,7 @@ export default class Chams extends Mod {
 		if (!room) ready.then(() => this.#restore());
 	}
 
-	@Bus.Subscribe("blocksRoom")
-	private hook() {
+	#hook() {
 		if (savedMats.length > 0) {
 			this.#restore();
 		}
@@ -48,5 +47,16 @@ export default class Chams extends Mod {
 				savedMats.push(mat);
 			}
 		}
+	}
+
+	@Bus.Subscribe("blocksRoom")
+	private hook() {
+		this.#hook();
+	}
+
+	protected onEnable(): void {
+		// if there's already a room,
+		// then it'd be called by the `blocksRoom` event handler.
+		if (room) this.#hook();
 	}
 }
