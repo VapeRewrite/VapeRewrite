@@ -1,4 +1,5 @@
-import { blocksRoom as room } from "@/hooks/blocksRoomHook";
+import Bus from "@/Bus";
+import { ready, blocksRoom as room } from "@/hooks/blocksRoomHook";
 import { Category } from "@vape-rewrite/core";
 import { Mod } from "@vape-rewrite/core";
 import type { ShaderMaterial } from "three";
@@ -15,15 +16,24 @@ export default class Chams extends Mod {
 		return this.#forSelfS.value();
 	}
 
-	protected onDisable() {
+	#restore() {
 		for (const mat of savedMats) {
 			if (mat.depthTest || mat._three.depthTest) continue;
 			mat.depthTest = true;
 			mat._three.depthTest = true;
 		}
+		savedMats.length = 0;
 	}
 
-	protected onEnable() {
+	protected onDisable() {
+		if (!room) ready.then(() => this.#restore());
+	}
+
+	@Bus.Subscribe("blocksRoom")
+	private hook() {
+		if (savedMats.length > 0) {
+			this.#restore();
+		}
 		for (const c of Array.from(room.characters.chars.values())) {
 			if (c.local && !this.#forSelf) continue;
 			const mmats: { depthTest: boolean; _three: ShaderMaterial; }[] = c
