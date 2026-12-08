@@ -9,7 +9,7 @@ export default class Chams extends Mod {
 	public name = "Chams";
 	public category = Category.RENDER;
 
-	#forSelfS = this.createToggleSetting("Self", true);
+	#forSelfS = this.createToggleSetting("Self", false);
 
 	get #forSelf() {
 		return this.#forSelfS.value();
