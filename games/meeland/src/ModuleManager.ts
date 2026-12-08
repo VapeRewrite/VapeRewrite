@@ -14,6 +14,7 @@ import AutoStars from "./features/modules/impl/utility/AutoStars";
 import Blink from "./features/modules/impl/utility/Blink";
 import FakeLag from "./features/modules/impl/utility/FakeLag";
 import Breaker from "./features/modules/impl/minigames/Breaker";
+import Chams from "./features/modules/impl/render/Chams";
 
 create(
 	new Velocity,
@@ -29,5 +30,6 @@ create(
 	new AutoStars,
 	new Blink,
 	new FakeLag,
-	new Breaker
+	new Breaker,
+	new Chams
 );
