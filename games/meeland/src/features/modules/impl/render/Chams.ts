@@ -26,7 +26,8 @@ export default class Chams extends Mod {
 	}
 
 	protected onDisable() {
-		if (room) this.#restore(); // if there's no room, then changes wouldn't apply... duh
+		if (savedMats.length > 0)
+			this.#restore();
 	}
 
 	#hook(room: any) {
