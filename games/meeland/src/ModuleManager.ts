@@ -15,6 +15,7 @@ import Blink from "./features/modules/impl/utility/Blink";
 import FakeLag from "./features/modules/impl/utility/FakeLag";
 import Breaker from "./features/modules/impl/minigames/Breaker";
 import Chams from "./features/modules/impl/render/Chams";
+import HighJump from "./features/modules/impl/blatant/HighJump";
 
 create(
 	new Velocity,
@@ -31,5 +32,6 @@ create(
 	new Blink,
 	new FakeLag,
 	new Breaker,
-	new Chams
+	new Chams,
+	HighJump
 );
