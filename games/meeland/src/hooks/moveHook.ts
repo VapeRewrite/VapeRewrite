@@ -14,10 +14,11 @@ Bus.on("blocksRoom", blocksRoom => {
 			return Reflect.get(target, p, receiver);
 		},
 		set(t, p, v, r) {
+			const ret = Reflect.set(t, p, v, r);
 			if (p === "step") { // this is the last property they modify in `update(dt)`
 				Bus.emit("move", t);
 			}
-			return Reflect.set(t, p, v, r);
+			return ret;
 		}
 	});
 });
