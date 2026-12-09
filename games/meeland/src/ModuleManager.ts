@@ -16,6 +16,7 @@ import FakeLag from "./features/modules/impl/utility/FakeLag";
 import Breaker from "./features/modules/impl/minigames/Breaker";
 import Chams from "./features/modules/impl/render/Chams";
 import HighJump from "./features/modules/impl/blatant/HighJump";
+import NewAccount from "./features/modules/impl/utility/NewAccount";
 
 create(
 	new Velocity,
@@ -33,5 +34,6 @@ create(
 	new FakeLag,
 	new Breaker,
 	new Chams,
-	HighJump
+	HighJump,
+	new NewAccount
 );
