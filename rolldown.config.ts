@@ -85,7 +85,8 @@ function defineGame(name: string, plugins?: RolldownPlugin[]): RolldownOptions {
 						.replace("process.env.GAME", name);
 					return newMeta;
 				},
-				metadataExperiment: "violentmonkey-error-hack"
+				// non-PROD builds only use DCE
+				metadataExperiment: IS_PROD ? true : false
 			}),
 		],
 		transform: {
