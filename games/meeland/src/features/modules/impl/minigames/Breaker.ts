@@ -13,11 +13,11 @@ const BED_COLORS = [
 ];
 const BED_FIRST = 1470;
 const isBed = (id: number) => id >= BED_FIRST && id < BED_FIRST + (BED_COLORS.length * 8);
-//#end
+//#endregion
 
 class Target {
-	#breakPromise: Promise<void>;
-	#breakAbort: AbortController;
+	#breakPromise?: Promise<void>;
+	#breakAbort?: AbortController;
 	constructor(public pos: SimpleVec3, public id: number) { }
 
 	break() {
@@ -30,6 +30,8 @@ class Target {
 	}
 	abortBreak() {
 		this.#breakAbort.abort();
+		this.#breakPromise = undefined;
+		this.#breakAbort = undefined;
 	}
 }
 export default class Breaker extends Mod {
@@ -37,6 +39,7 @@ export default class Breaker extends Mod {
 	public category = Category.MINIGAMES;
 
 	#targets: Target[] = [];
+	#activeTarget?: Target;
 
 	#findBeds() {
 		const reach: number = room.interact.reach();
@@ -65,13 +68,15 @@ export default class Breaker extends Mod {
 
 	@Bus.Subscribe("interactUpdate")
 	private onTick(dt: number) {
-		if (this.#targets.length > 0) {
-			for (const [i, target] of Object.entries(this.#targets))
-				target.break().catch(() => {}).finally(() => {
-					this.#targets.splice(+i, 1);
-				});
-		} else {
-			this.#findBeds();
+		if (this.#targets.length <= 0) return this.#findBeds();
+		// [0] eventually shifts to what was the end of the array
+		// since remove the element as soon as we break it
+		if (!this.#activeTarget) {
+			const target = this.#targets.shift();
+			this.#activeTarget = target;
+			target.break().catch(() => {/* don't spam errors when aborted */ }).finally(() => {
+				this.#activeTarget = undefined;
+			});
 		}
 	}
 }

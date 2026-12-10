@@ -26,15 +26,20 @@ export default function tryBreakBlock(pos: SimpleVec3, id: number, abort?: Abort
 		};
 		function iu(dt: number) {
 			if (!spoofedHit) return;
-			const orig = room.interact.hit;
-			const origBreakWait = room.interact.breakWait;
-			if (spoofedHit) room.interact.hit = spoofedHit;
-			room.interact.digging(dt);
+			const { interact } = room;
+			const orig = interact.hit;
+			if (spoofedHit) interact.hit = spoofedHit;
+			interact.digging.bind(createProxy(interact, {
+				set(target, p, newValue, receiver) {
+					// this is only sent in the success path
+					if (p === "breakWait") {
+						res();
+						Bus.off("interactUpdate", iu);
+					}
+					return Reflect.set(target, p, newValue, receiver);
+				},
+			}))(dt);
 			if (spoofedHit) room.interact.hit = orig;
-			if (room.interact.breakWait > origBreakWait) {
-				res();
-				Bus.off("interactUpdate", iu);
-			}
 		}
 		abort?.signal.addEventListener("abort", () => {
 			interact.stopDig();
