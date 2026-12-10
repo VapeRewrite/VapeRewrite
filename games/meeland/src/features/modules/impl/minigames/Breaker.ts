@@ -20,10 +20,10 @@ class Target {
 	#breakAbort: AbortController;
 	constructor(public pos: SimpleVec3, public id: number) { }
 
-	break(dt: number) {
+	break() {
 		if (!this.#breakPromise) {
 			const abort = new AbortController();
-			tryBreakBlock(this.pos, dt, this.id, abort);
+			this.#breakPromise = tryBreakBlock(this.pos, this.id, abort);
 			this.#breakAbort = abort;
 		}
 		return this.#breakPromise;
@@ -41,7 +41,7 @@ export default class Breaker extends Mod {
 	#findBeds() {
 		const reach: number = room.interact.reach();
 		const rounded = Math.round(reach);
-		const localPos = SimpleVec3.fromFloatVec3(game.player.localPosition);
+		const localPos = SimpleVec3.fromFloatVec3(game.player.localPosition).floored();
 		x: for (let ox = -rounded; ox < rounded; ox++) {
 			for (let oy = -rounded; oy < rounded; oy++) {
 				for (let oz = -rounded; oz < rounded; oz++) {
@@ -60,12 +60,16 @@ export default class Breaker extends Mod {
 
 	protected onDisable(): void {
 		this.#targets.forEach(x => x.abortBreak());
+		this.#targets.length = 0;
 	}
 
 	@Bus.Subscribe("interactUpdate")
 	private onTick(dt: number) {
 		if (this.#targets.length > 0) {
-			for (const target of this.#targets) target.break(dt);
+			for (const [i, target] of Object.entries(this.#targets))
+				target.break().catch(() => {}).finally(() => {
+					this.#targets.splice(+i, 1);
+				});
 		} else {
 			this.#findBeds();
 		}

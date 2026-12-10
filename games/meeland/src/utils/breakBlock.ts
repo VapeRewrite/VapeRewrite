@@ -14,49 +14,37 @@ interface Hit {
 // let oldLeftHeld: boolean, oldHit;
 let spoofedHit: Hit;
 
-// function iu() {
-// 	oldLeftHeld = room.interact.leftHeld;
-// 	if (spoofedHit) {
-// 		oldHit = room.interact.hit;
-// 		room.interact.hit = spoofedHit;
-// 	}
-// 	room.interact.leftHeld = true;
-// }
-function piu(dt: number) {
-	// if (oldHit) room.interact.hit = oldHit;
-	// if (oldLeftHeld !== undefined) room.interact.leftHeld = oldLeftHeld;
-	const orig = room.interact.hit;
-	if (spoofedHit) room.interact.hit = spoofedHit;
-	room.interact.digging(dt);
-	if (spoofedHit) room.interact.hit = orig;
-}
-export default function tryBreakBlock(pos: SimpleVec3, dt: number, id: number, abort?: AbortController): Promise<void> {
+export default function tryBreakBlock(pos: SimpleVec3, id: number, abort?: AbortController): Promise<void> {
 	const { interact } = room;
 	return new Promise<void>((res, rej) => {
+		spoofedHit = {
+			x: Math.floor(pos.x),
+			y: Math.floor(pos.y),
+			z: Math.floor(pos.z),
+			id,
+			box: [0, 0, 0, 0, 0, 0]
+		};
+		function iu(dt: number) {
+			if (!spoofedHit) return;
+			const orig = room.interact.hit;
+			const origBreakWait = room.interact.breakWait;
+			if (spoofedHit) room.interact.hit = spoofedHit;
+			room.interact.digging(dt);
+			if (spoofedHit) room.interact.hit = orig;
+			if (room.interact.breakWait > origBreakWait) {
+				res();
+				Bus.off("interactUpdate", iu);
+			}
+		}
 		abort?.signal.addEventListener("abort", () => {
 			interact.stopDig();
 			rej("aborted");
+			Bus.off("interactUpdate", iu);
 		});
-		const { dig } = interact;
-		// Bus.on("interactUpdate", iu);
-		Bus.on("postInteractUpdate", piu);
-		if (!dig || dig.x !== pos.x || dig.y !== pos.y || dig.z !== pos.z)
-			interact.digging.bind(createProxy(interact, {
-				get(target, p, receiver) {
-					if (p === "hit") return spoofedHit = {
-						x: pos.x,
-						y: pos.y,
-						z: pos.z,
-						id,
-						box: [0, 0, 0, 0, 0, 0]
-					};
-					return Reflect.get(target, p, receiver);
-				}
-			}))(dt);
+		Bus.on("interactUpdate", iu);
+		// Bus.on("postInteractUpdate", piu);
 	}).finally(() => {
-		interact.leftHeld = true;
-		// spoofedHit = undefined;
-		// Bus.off("interactUpdate", iu);
-		Bus.off("postInteractUpdate", piu);
+		spoofedHit = undefined;
+		// Bus.off("postInteractUpdate", piu);
 	});
 }

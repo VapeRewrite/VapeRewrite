@@ -29,6 +29,11 @@ export class SimpleVec3 {
 	distanceTo(other: SimpleVec3) {
 		return Math.sqrt(this.distanceToSquared(other));
 	}
+
+	floored() {
+		return new SimpleVec3(Math.floor(this.x), Math.floor(this.y), Math.floor(this.z));
+	}
+
 	distanceToSquared(other: SimpleVec3) {
 		const dx = this.x - other.x, dy = this.y - other.y, dz = this.z - other.z;
 		return dx * dx + dy * dy + dz * dz;
