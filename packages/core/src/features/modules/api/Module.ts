@@ -83,8 +83,8 @@ export default abstract class Mod extends Configurable {
 			this.#updateBind(this.bindSignal[0](), value);
 
 			this.bindSignal[1](value);
-			saveBinds();
 		});
+		saveBinds();
 	}
 
 	get stateAccessor() {
