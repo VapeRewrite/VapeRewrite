@@ -29,7 +29,7 @@ class Target {
 		return this.#breakPromise;
 	}
 	abortBreak() {
-		this.#breakAbort.abort();
+		this.#breakAbort?.abort();
 		this.#breakPromise = undefined;
 		this.#breakAbort = undefined;
 	}
