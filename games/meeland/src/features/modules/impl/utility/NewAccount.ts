@@ -16,6 +16,7 @@ export default class NewAccount extends Mod {
 	}
 
 	protected onEnable(): void {
+		if (!confirm("Change accounts?")) return void this.toggleSilently();
 		for (const key of ACCOUNT_KEYS) {
 			localStorage.removeItem(key);
 		}
