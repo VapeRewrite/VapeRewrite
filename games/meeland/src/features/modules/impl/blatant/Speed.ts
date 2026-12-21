@@ -3,6 +3,8 @@ import { Mod } from "@vape-rewrite/core";
 import Bus from "@/Bus";
 import type { MoveData } from "@/events";
 import { ready, rivalsRoom } from "@/hooks/rivalsRoomHook";
+import getBaseSpeed from "@/utils/movement/getBaseSpeed";
+import getMovementDirection from "@/utils/movement/getMoveDirection";
 
 let prevKCC, oldSpeed: number;
 
@@ -22,16 +24,12 @@ export default class Speed extends Mod {
 	// }
 
 	@Bus.Subscribe("move")
-	private onMove(data: MoveData) {
-		if (data.ground) {
-			data.dx *= this.#speed;
-			data.dy = 0.18;
-			data.dz *= this.#speed;
-		} else {
-			console.log(data.dy);
-			data.dx *= 1.811;
-			data.dz *= 1.811;
-		}
+	private onMove({o: data, controller, dt}: MoveData) {
+		const baseSpeed = getBaseSpeed(controller.sprinting, data.sneak, controller.flying, controller.swimming);
+		const speed = baseSpeed + this.#speed;
+		const dir = getMovementDirection().multiply(speed).multiply(dt);
+		data.dx = dir.x;
+		data.dz = dir.y;
 	}
 
 	// TODO: this is garbage and doesn't seem to work

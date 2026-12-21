@@ -60,5 +60,8 @@ export class SimpleVec2 {
 	constructor(
 		public x: number = 0,
 		public y: number = 0,
-	) {}
+	) { }
+	multiply(n: number) {
+		return new SimpleVec2(this.x * n, this.y * n);
+	}
 }

@@ -4,6 +4,8 @@ import { Mod } from "@vape-rewrite/core";
 import Bus from "@/Bus";
 import isKeyDown from "@/utils/input/key";
 import type { MoveData, ReportData, RivalsMoveData, RivalsReportData } from "@/events";
+import getMovementDirection from "@/utils/movement/getMoveDirection";
+import getBaseSpeed from "@/utils/movement/getBaseSpeed";
 
 
 export default class Fly extends Mod {
@@ -35,7 +37,7 @@ export default class Fly extends Mod {
 	}
 
 	@Bus.Subscribe("move")
-	private onTick(data: MoveData): void {
+	private onTick({o: data, dt, controller}: MoveData): void {
 		this.#ground = data.ground;
 		if (data.ground) this.#bypassTick = 0;
 		const vSpeed = this.#verticalSpeed;
@@ -53,11 +55,13 @@ export default class Fly extends Mod {
 			this.#bypassTick = 0;
 			return;
 		}
-		const speed = this.#speed;
-		// if (!data.ground) {
-		// 	data.dx *= speed;
-		// 	data.dz *= speed;
-		// }
+		const baseSpeed = getBaseSpeed(controller.sprinting, data.sneak, controller.flying, controller.swimming);
+		const speed = baseSpeed + this.#speed;
+		if (!data.ground) {
+			const dir = getMovementDirection().multiply(speed).multiply(dt);
+			data.dx = dir.x;
+			data.dz = dir.y;
+		}
 		data.dy = yVelocity;
 	}
 

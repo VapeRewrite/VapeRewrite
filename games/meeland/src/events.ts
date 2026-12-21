@@ -4,16 +4,20 @@ import type { CancelableWrapper } from "@vape-rewrite/core";
 import type { Packet, PacketOutcome } from "./utils/network/packetQueueManager";
 
 export interface MoveData {
-	dx: number;
-	dy: number;
-	dz: number;
-	ground: boolean;
-	sneak: boolean;
-	step: number;
-	hitX: boolean;
-	hitY: boolean;
-	hitZ: boolean;
-	ceiling: boolean;
+	o: {
+		dx: number;
+		dy: number;
+		dz: number;
+		ground: boolean;
+		sneak: boolean;
+		step: number;
+		hitX: boolean;
+		hitY: boolean;
+		hitZ: boolean;
+		ceiling: boolean;
+	};
+	dt: number;
+	controller: any;
 }
 
 export interface RivalsMoveData {
