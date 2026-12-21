@@ -46,11 +46,18 @@ export default class Fly extends Mod {
 		} else if (down && !up) {
 			yVelocity = -vSpeed;
 		}
-		const speed = this.#speed;
-		if (!data.ground) {
-			data.dx *= speed;
-			data.dz *= speed;
+		if (!data.ground && this.#bypassTick >= 8) {
+			data.dx = 0;
+			data.dy = -0.03;
+			data.dz = 0;
+			this.#bypassTick = 0;
+			return;
 		}
+		const speed = this.#speed;
+		// if (!data.ground) {
+		// 	data.dx *= speed;
+		// 	data.dz *= speed;
+		// }
 		data.dy = yVelocity;
 	}
 
@@ -85,7 +92,7 @@ export default class Fly extends Mod {
 		if (!this.#bypass) return;
 		if (this.#ground) return void (this.#bypassTick = 0); // SON
 		if (this.#bypassTick % 2 === 0) {
-			data.y -= 0.08;
+			data.y += 0.05026616959640412;
 		}
 		this.#bypassTick++;
 	}

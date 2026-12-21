@@ -1,7 +1,6 @@
 import Bus from "@/Bus";
 import { blocksRoom as room } from "@/hooks/blocksRoomHook";
 import game from "@/utils/refs/game";
-import playcanvasRefs from "@/utils/refs/playcanvas";
 import sendPacket from "@/utils/sendPacket";
 import { Category, SimpleVec3, type ArrayVec3 } from "@vape-rewrite/core";
 import { Mod } from "@vape-rewrite/core";

@@ -23,8 +23,15 @@ export default class Speed extends Mod {
 
 	@Bus.Subscribe("move")
 	private onMove(data: MoveData) {
-		data.dx *= this.#speed;
-		data.dz *= this.#speed;
+		if (data.ground) {
+			data.dx *= this.#speed;
+			data.dy = 0.18;
+			data.dz *= this.#speed;
+		} else {
+			console.log(data.dy);
+			data.dx *= 1.811;
+			data.dz *= 1.811;
+		}
 	}
 
 	// TODO: this is garbage and doesn't seem to work
