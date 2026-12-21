@@ -12,7 +12,7 @@ export default class AntiVoid extends Mod {
 	public category = Category.BLATANT;
 
 	// readonly speedSetting = this.createSliderSetting("Speed", 10, 0.1, 100, 0.01);
-	readonly #verticalSpeed = this.createSliderSetting("VerticalSpeed", 10, 0.1, 100, 0.1);
+	readonly #speed = this.createSliderSetting("Speed", 10, 0.1, 100, 0.1);
 	readonly #distanceSpeed = this.createSliderSetting("MaxDistance", 45, 38, 83);
 
 	get #distance() {
@@ -27,13 +27,14 @@ export default class AntiVoid extends Mod {
 		if (distToVoid > this.#distance) {
 			return;
 		}
-		const vSpeed = this.#verticalSpeed.value();
+		const vSpeed = this.#speed.value();
 		// force the player to setback
-		data.dy = vSpeed;
+		data.dx += vSpeed;
+		data.dz += vSpeed;
 	}
 
 	getTag(): string {
 		// return `Normal ${this.speedSetting.value().toFixed(2)}`;
-		return `Flag ${this.#verticalSpeed.value().toFixed(2)}`;
+		return `Flag ${this.#speed.value().toFixed(2)}`;
 	}
 }
