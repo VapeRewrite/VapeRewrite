@@ -13,7 +13,7 @@ export default class AntiVoid extends Mod {
 
 	// readonly speedSetting = this.createSliderSetting("Speed", 10, 0.1, 100, 0.01);
 	readonly #speed = this.createSliderSetting("Speed", 10, 0.1, 100, 0.1);
-	readonly #distanceSpeed = this.createSliderSetting("MaxDistance", 45, 38, 83);
+	readonly #distanceSpeed = this.createSliderSetting("MaxDistance", 84, 84, 85);
 
 	get #distance() {
 		return this.#distanceSpeed.value();
