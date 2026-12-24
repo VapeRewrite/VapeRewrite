@@ -17,8 +17,8 @@
 		"bun": ">=1.5"
 	},
 	"scripts": {
-		"dev": "bun run build:packages && bun run --parallel dev:packages dev:games",
-		"dev:packages": "bun run --parallel --filter '@vape-rewrite/*' dev",
+		"dev": "bun scripts/dev.ts",
+		"dev:packages": "bun run --parallel --no-orphans --filter '@vape-rewrite/*' dev",
 		"dev:games": "rolldown -wc",
 		"clean": "del-cli dist packages/*/dist",
 		"ci": "bun run --bun lint",
