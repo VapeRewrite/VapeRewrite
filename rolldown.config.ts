@@ -1,9 +1,7 @@
-import swc from "@wq2/rolldown-plugin-swc";
 /// <reference types="@types/bun" />
 import { readPackageUp } from "read-package-up";
 import { defineConfig, type RolldownOptions, type RolldownPlugin } from "rolldown";
 import userscript from "rolldown-plugin-userscript";
-import { withFilter } from "rolldown/filter";
 
 import minifyCSS from "./cssMinifyPlugin";
 import solid from "./solid";
@@ -34,45 +32,6 @@ function defineGame(name: string, plugins?: RolldownPlugin[]): RolldownOptions {
 			".css": "text",
 		},
 		plugins: [
-			// Babel, ESBuild, and SWC supports 2023-11 decorators
-			// ESBuild is written in Go (garbage collector) and Babel is written in JS (not native),
-			// I chose SWC.
-			withFilter(
-				swc({
-					jsc: {
-						parser: { decorators: true, syntax: "typescript" },
-						target: "esnext",
-						transform: { decoratorVersion: "2023-11" },
-						experimental: {
-							disableAllLints: true,
-						},
-						assumptions: {
-							arrayLikeIsIterable: true,
-							constantReexports: true,
-							constantSuper: true,
-							ignoreFunctionLength: true,
-							ignoreFunctionName: true,
-							noClassCalls: true,
-							noNewArrows: true,
-							objectRestNoSymbols: true,
-							setPublicClassFields: true,
-							noDocumentAll: true,
-							superIsCallableConstructor: true,
-							setClassMethods: true,
-							setComputedProperties: true,
-							pureGetters: true,
-							setSpreadProperties: true,
-						},
-					},
-				}),
-				// Only run this transform if the file contains a decorator (and if it's a JS or TS file).
-				{
-					transform: {
-						code: ["@Subscribe", "@Bus.Subscribe"],
-						moduleType: ["js", "ts", "jsx", "tsx"],
-					},
-				},
-			),
 			minifyCSS(),
 			solid(),
 			plugins,
@@ -95,6 +54,11 @@ function defineGame(name: string, plugins?: RolldownPlugin[]): RolldownOptions {
 				optimizeEnums: true,
 				removeClassFieldsWithoutInitializer: false,
 			},
+			decorator: {
+				//@ts-expect-error: This option is new,
+				// and was literally added [yesterday](https://github.com/rolldown/rolldown/commit/885b10405918170881125dbfe03393cd4c140f4c).
+				lower: true
+			},
 			assumptions: {
 				setPublicClassFields: true,
 				noDocumentAll: true,
@@ -114,7 +78,6 @@ function defineGame(name: string, plugins?: RolldownPlugin[]): RolldownOptions {
 		optimization: { inlineConst: true, pifeForModuleWrappers: true },
 		experimental: {
 			attachDebugInfo: IS_PROD ? "none" : "simple",
-			nativeMagicString: true,
 			lazyBarrel: true,
 		},
 		tsconfig: `${FOLDER}/tsconfig.json`,

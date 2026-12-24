@@ -38,11 +38,10 @@
 	},
 	"devDependencies": {
 		"oxc-minify": "^0.152.0",
-		"rolldown": "^1.3.0",
+		"rolldown": "^1.6.0",
 		"@solidjs/compiler": "2.0.2",
 		"@types/bun": "^1.4.3",
 		"@violentmonkey/types": "^0.3.3",
-		"@wq2/rolldown-plugin-swc": "^0.0.2",
 		"cross-env": "^10.1.0",
 		"del-cli": "^7.0.0",
 		"lightningcss": "^1.33.0",
