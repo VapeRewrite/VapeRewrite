@@ -2,8 +2,6 @@
 import { readPackageUp } from "read-package-up";
 import { defineConfig, type RolldownOptions, type RolldownPlugin } from "rolldown";
 import userscript from "rolldown-plugin-userscript";
-
-import minifyCSS from "./cssMinifyPlugin";
 import solid from "./solid";
 import thing from "./thingPlugin";
 
@@ -32,7 +30,6 @@ function defineGame(name: string, plugins?: RolldownPlugin[]): RolldownOptions {
 			".css": "text",
 		},
 		plugins: [
-			minifyCSS(),
 			solid(),
 			plugins,
 			userscript({
