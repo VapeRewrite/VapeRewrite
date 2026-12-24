@@ -62,8 +62,6 @@ function defineGame(name: string, plugins?: RolldownPlugin[]): RolldownOptions {
 			assumptions: {
 				setPublicClassFields: true,
 				noDocumentAll: true,
-				// ignoreFunctionLength: true,
-				// objectRestNoSymbols: true,
 				pureGetters: true,
 			},
 		},
