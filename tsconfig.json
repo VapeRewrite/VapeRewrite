@@ -14,9 +14,9 @@
 	},
 	"include": [
 		"rolldown.config.ts",
-		"cssMinifyPlugin.ts",
 		"minifyPlugin.ts",
 		"thingPlugin.ts",
-		"oxfmt.config.ts"
+		"oxfmt.config.ts",
+		"packages/*/tsdown.config.ts"
 	]
 }

@@ -1,9 +1,7 @@
-import type { Vector3 } from "@types/three";
-
 export type ArrayVec3 = [x: number, y: number, z: number];
 export type ArrayVec2 = [x: number, y: number];
 
-interface FloatVec3 {
+export interface Vec3Like {
 	x: number;
 	y: number;
 	z: number;
@@ -43,11 +41,14 @@ export class SimpleVec3 {
 		return [this.x, this.y, this.z];
 	}
 
-	static fromFloatVec3(v: FloatVec3): SimpleVec3 {
+	static fromVec3Like(v: Vec3Like): SimpleVec3 {
 		return new SimpleVec3(v.x, v.y, v.z);
 	}
-	static fromThreeVec3(v: Vector3): SimpleVec3 {
-		return new SimpleVec3(v.x, v.y, v.z);
+	static fromFloatVec3(v: Vec3Like): SimpleVec3 {
+		return SimpleVec3.fromVec3Like(v);
+	}
+	static fromThreeVec3(v: Vec3Like): SimpleVec3 {
+		return SimpleVec3.fromVec3Like(v);
 	}
 	static fromArray(v: ArrayVec3): SimpleVec3 {
 		return new SimpleVec3(v[0], v[1], v[2]);

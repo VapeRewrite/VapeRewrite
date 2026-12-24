@@ -2,6 +2,7 @@ node_modules
 *.log
 /.idea
 /dist
+/packages/*/dist/
 /.nyc_output
 /coverage
 /types
@@ -11,5 +12,5 @@ package-lock.json
 .DS_Store
 rolldown.config.*.js
 /references/
-# screw your trash AI.
 .devcontainer/devcontainer-lock.json
+/packages/*/dist/

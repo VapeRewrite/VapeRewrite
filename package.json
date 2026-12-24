@@ -17,11 +17,12 @@
 		"bun": ">=1.5"
 	},
 	"scripts": {
-		"dev": "rolldown -wc",
-		"clean": "del-cli dist",
+		"dev": "bun run build:packages && rolldown -wc",
+		"clean": "del-cli dist packages/*/dist",
 		"ci": "bun run --bun lint",
-		"build": "rolldown -c",
-		"build:prod": "cross-env NODE_ENV=production rolldown -c",
+		"build:packages": "bun run --cwd packages/ui-api build && bun run --cwd packages/core build && bun run --cwd packages/ui build",
+		"build": "bun run build:packages && rolldown -c",
+		"build:prod": "bun run build:packages && cross-env NODE_ENV=production rolldown -c",
 		"lint": "oxlint check packages/*/src",
 		"lint:fix": "oxlint check packages/*/src --fix",
 		"fmt": "oxfmt check packages/*/src"
