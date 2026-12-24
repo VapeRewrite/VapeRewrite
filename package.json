@@ -14,7 +14,7 @@
 	"private": true,
 	"type": "module",
 	"engines": {
-		"bun": ">=1.4"
+		"bun": ">=1.5"
 	},
 	"scripts": {
 		"dev": "rolldown -wc",
@@ -27,8 +27,8 @@
 		"fmt": "oxfmt check packages/*/src"
 	},
 	"catalog": {
-		"@solidjs/web": "2.0.3",
-		"solid-js": "2.0.3"
+		"@solidjs/web": "2.0.6",
+		"solid-js": "2.0.6"
 	},
 	"dependencies": {
 		"@solidjs/web": "catalog:",
@@ -37,20 +37,20 @@
 		"solid-js": "catalog:"
 	},
 	"devDependencies": {
-		"oxc-minify": "^0.152.0",
+		"oxc-minify": "^0.164.0",
 		"rolldown": "^1.6.0",
-		"@solidjs/compiler": "2.0.2",
-		"@types/bun": "^1.4.3",
-		"@violentmonkey/types": "^0.3.3",
+		"@solidjs/compiler": "2.0.5",
+		"@types/bun": "^1.5.0",
+		"@violentmonkey/types": "^0.3.5",
 		"cross-env": "^10.1.0",
-		"del-cli": "^7.0.0",
+		"del-cli": "^8.0.1",
 		"lightningcss": "^1.33.0",
-		"lint-staged": "^17.6.0",
-		"oxfmt": "^0.71.0",
-		"oxlint": "^1.86.0",
+		"lint-staged": "^17.7.1",
+		"oxfmt": "^0.84.0",
+		"oxlint": "^1.99.0",
 		"read-package-up": "^12.0.0",
 		"rolldown-plugin-userscript": "^1.1.8",
-		"typescript": "^7.0.2"
+		"typescript": "^7.1.2"
 	},
 	"lint-staged": {
 		"*.{ts,tsx,js,css}": [
