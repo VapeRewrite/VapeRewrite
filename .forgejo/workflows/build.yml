@@ -6,6 +6,10 @@ on:
       - packages/**
       - games/**
       - package.json
+      - rolldown.config.ts
+      - solid.ts
+      - tsconfig.json
+      - .forgejo/**
   workflow_dispatch:
 
 jobs:
