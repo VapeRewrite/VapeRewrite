@@ -6,7 +6,7 @@ on: [push, workflow_dispatch]
 
 jobs:
   push-to-github:
-    runs-on: codeberg-tiny-lazy
+    runs-on: codeberg-small
     if: github.actor != 'babMirrorBot'
     steps:
       - name: Checkout repository (full history)

@@ -10,7 +10,7 @@ on:
 jobs:
   mirror:
     # idk if `-lazy` matters
-    runs-on: codeberg-tiny-lazy
+    runs-on: codeberg-small
 
     steps:
       - name: Install gh (if missing)
