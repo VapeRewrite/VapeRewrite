@@ -471,6 +471,22 @@ export function findRecoilFunction(): MovementFunction | undefined {
 	return undefined;
 }
 
+/** Builds an effective weapon definition from a base weapon and attachment list. */
+export function findAttachmentStatsFunction(): MovementFunction | undefined {
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes("tubeAdd:0") &&
+			s.includes(".dmg=base.dmg.map") &&
+			s.includes(".move=base.move*o.mob") &&
+			s.includes(".flags=")
+		) {
+			return fn;
+		}
+	}
+	return undefined;
+}
+
 let cachedProfanityFilter: MovementFunction | undefined;
 
 /** Client-side profanity filter that masks chat words with asterisks. */
