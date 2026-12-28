@@ -935,3 +935,121 @@ export function findLocalControllerState(): any | undefined {
 	}
 	return undefined;
 }
+
+let cachedSaveSnapshot: MovementFunction | undefined;
+
+/** Builds the serialized arsenal save object (progress, cfg, custom loadouts). */
+export function findSaveSnapshotFunction(): MovementFunction | undefined {
+	if (cachedSaveSnapshot) return cachedSaveSnapshot;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes("catalog:1") &&
+			s.includes(".wxp") &&
+			s.includes(".chMaps") &&
+			s.includes(".dailyPaid") &&
+			s.includes("JSON.stringify(")
+		) {
+			cachedSaveSnapshot = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedLoadProgress: MovementFunction | undefined;
+
+/** Applies/migrates a serialized arsenal save object into the live progress state. */
+export function findLoadProgressFunction(): MovementFunction | undefined {
+	if (cachedLoadProgress) return cachedLoadProgress;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes("1e8") &&
+			s.includes("1e7") &&
+			s.includes(".dailyPaid") &&
+			s.includes(".chMaps") &&
+			s.includes(".wxp") &&
+			s.includes(".custom")
+		) {
+			cachedLoadProgress = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedAccountApply: MovementFunction | undefined;
+
+/** Applies account/level data from the auth response to the client state (`zre`). */
+export function findAccountApplyFunction(): MovementFunction | undefined {
+	if (cachedAccountApply) return cachedAccountApply;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			/\.user=\w+\.user\|\|null/.test(s) &&
+			/\.level=\w+\.level\|\|null/.test(s) &&
+			s.includes(".carryCap=") &&
+			s.includes(".recent=") &&
+			s.includes(".stats=")
+		) {
+			cachedAccountApply = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedAccountRefresh: MovementFunction | undefined;
+
+/** Re-fetches the current account and applies it (`Rre`). */
+export function findAccountRefreshFunction(): MovementFunction | undefined {
+	if (cachedAccountRefresh) return cachedAccountRefresh;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes("1200,3500") &&
+			s.includes('"me"') &&
+			s.includes('.state="ready"') &&
+			s.includes('.state="off"')
+		) {
+			cachedAccountRefresh = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedArsenalRefresh: MovementFunction | undefined;
+
+/** Refreshes the visible arsenal/loadout editor screens (`K$`). */
+export function findArsenalRefreshFunction(): MovementFunction | undefined {
+	if (cachedArsenalRefresh) return cachedArsenalRefresh;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes('.screen==="arsenal"') &&
+			s.includes('.screen==="loadouts"') &&
+			s.includes(".forEach(")
+		) {
+			cachedArsenalRefresh = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedArsenalTouch: MovementFunction | undefined;
+
+/** Marks the save dirty and schedules writing it (`Q$`). */
+export function findArsenalTouchFunction(): MovementFunction | undefined {
+	if (cachedArsenalTouch) return cachedArsenalTouch;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (s.includes(".lt=Math.max(Date.now(),") && s.includes(".lt+1")) {
+			cachedArsenalTouch = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
