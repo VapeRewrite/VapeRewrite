@@ -10,6 +10,7 @@ Also supports:
 - [WaybackHQ (devs broke the game.waybackhq.com server this uses for multiplayer servers & fetching schemas at load time, so its also broken)](https://waybackhq.com)
 - [Kirka.io](https://kirka.io) (see [its own ReadME](games/kirka/ReadME.md))
 - [Meeland.io](https://meeland.io) (but only for Bedwars, since everything else is boring.)
+- [Wobrix.io](https://wobrix.io)
 
 ## A note on developer console injection
 
