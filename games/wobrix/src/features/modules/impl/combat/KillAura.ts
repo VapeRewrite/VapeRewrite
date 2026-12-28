@@ -1,7 +1,8 @@
 import { Category, Mod } from "@vape-rewrite/core";
 
 import Bus from "@/Bus";
-import type { MoveData } from "@/events";
+import type { MoveData, SnapshotData } from "@/events";
+import { ensureSnapshotHook } from "@/hooks/snapshotHook";
 import {
 	findKnifeDrawFunction,
 	findKnifeHolsterFunction,
@@ -27,6 +28,7 @@ export default class KillAura extends Mod {
 	readonly #rangeSetting = this.createSliderSetting("Range", 4, 1, 15, 0.5);
 	#forcedFire = false;
 	#target: any;
+	#aim: { yaw: number; pitch: number } | undefined;
 
 	#rayName: string | undefined;
 	#rayOriginal: Function | undefined;
@@ -180,6 +182,7 @@ export default class KillAura extends Mod {
 
 	#release() {
 		this.#target = undefined;
+		this.#aim = undefined;
 		this.#stopForcedFire();
 	}
 
@@ -204,6 +207,7 @@ export default class KillAura extends Mod {
 		}
 
 		this.#syncMeleeState(player);
+		ensureSnapshotHook();
 		this.#patchRay();
 		this.#patchMeleeState();
 
@@ -233,6 +237,14 @@ export default class KillAura extends Mod {
 		}
 
 		this.#target = best;
+		{
+			const target = bodyPos(best);
+			const dx = target.x - eye.x;
+			const dy = target.y - eye.y;
+			const dz = target.z - eye.z;
+			const flat = Math.hypot(dx, dz);
+			this.#aim = { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, flat) };
+		}
 
 		if (meleeMode) {
 			this.#stopForcedFire();
@@ -255,7 +267,21 @@ export default class KillAura extends Mod {
 		this.#forcedFire = true;
 	}
 
+	@Bus.Subscribe("snapshot")
+	private onSnapshot(data: SnapshotData) {
+		const aim = this.#aim;
+		if (!aim || !data?.snapshot) return;
+		const player = Refs.player;
+		if (!player || data.ent !== player) return;
+		const s = data.snapshot.s;
+		if (!Array.isArray(s) || s.length < 5) return;
+		const r3 = (v: number) => Math.round(v * 1000) / 1000;
+		s[3] = r3(aim.yaw);
+		s[4] = r3(aim.pitch);
+	}
+
 	protected onEnable(): void {
+		ensureSnapshotHook();
 		this.#patchRay();
 		this.#patchMeleeState();
 	}
