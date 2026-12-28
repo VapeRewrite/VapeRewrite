@@ -417,11 +417,13 @@ export function findStateSnapshotFunction(): MovementFunction | undefined {
 	if (cachedSnapshot) return cachedSnapshot;
 	for (const fn of findPageFunctions()) {
 		const s = fn.source;
+		// Match the snapshot payload shape using stable object fields, not minified local names.
 		if (
 			s.includes("ts:Math.round(") &&
-			s.includes("r.ev=") &&
-			s.includes("r.ak=") &&
-			s.includes("r.mk=")
+			s.includes(".prone?3:") &&
+			s.includes(".sprinting?1:0") &&
+			s.includes(".alive?1:0") &&
+			s.includes(".climbU")
 		) {
 			cachedSnapshot = fn;
 			return fn;
@@ -1249,6 +1251,26 @@ export function findArsenalTouchFunction(): MovementFunction | undefined {
 		const s = fn.source;
 		if (s.includes(".lt=Math.max(Date.now(),") && s.includes(".lt+1")) {
 			cachedArsenalTouch = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedCollisionBoxQuery: MovementFunction | undefined;
+
+/** Spatial collision-box query over a world rectangle (`sl`). */
+export function findCollisionBoxQueryFunction(): MovementFunction | undefined {
+	if (cachedCollisionBoxQuery) return cachedCollisionBoxQuery;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes("*1e3+") &&
+			s.includes(".get(") &&
+			s.includes("Math.floor(") &&
+			s.includes(")}return ")
+		) {
+			cachedCollisionBoxQuery = fn;
 			return fn;
 		}
 	}
