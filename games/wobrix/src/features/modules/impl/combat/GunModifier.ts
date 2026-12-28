@@ -68,8 +68,6 @@ export default class GunModifier extends Mod {
 	readonly #recoilPitchSetting = this.createSliderSetting("Recoil Pitch%", 0, 0, 100);
 	readonly #infiniteAmmoSetting = this.createToggleSetting("Infinite Ammo", true);
 	readonly #instantReloadSetting = this.createToggleSetting("Instant Reload", true);
-	readonly #damageSpoofSetting = this.createToggleSetting("Spoof Damage", true);
-	readonly #damageMultiplierSetting = this.createSliderSetting("Damage Multiplier %", 200, 1, 1000);
 	readonly #ignoreAttachmentPenaltiesSetting = this.createToggleSetting(
 		"Ignore Attachment Penalties",
 		true,
@@ -317,33 +315,6 @@ export default class GunModifier extends Mod {
 		w[recoil.name] = proxy;
 	}
 
-	#patchDamage() {
-		if (this.#damageProxy || this.#damageName) return;
-		const damage = findDamageFunction();
-		if (!damage) return;
-		const orig = w[damage.name];
-		if (typeof orig !== "function") return;
-		const proxy = createProxy(orig, {
-			apply: (target, thisArg, argArray: any[]) => {
-				if (
-					this.#damageSpoofSetting.value() &&
-					typeof argArray[1] === "number" &&
-					argArray[2]?.isPlayer &&
-					argArray[2] !== argArray[0]
-				) {
-					const args = argArray.slice();
-					args[1] = argArray[1] * (this.#damageMultiplierSetting.value() / 100);
-					return Reflect.apply(target, thisArg, args);
-				}
-				return Reflect.apply(target, thisArg, argArray);
-			},
-		});
-		this.#damageName = damage.name;
-		this.#damageOrig = orig;
-		this.#damageProxy = proxy;
-		w[damage.name] = proxy;
-	}
-
 	#patchAttachments() {
 		if (this.#attachProxy || this.#attachName) return;
 		const stats = findAttachmentStatsFunction();
@@ -367,15 +338,6 @@ export default class GunModifier extends Mod {
 		this.#attachOrig = orig;
 		this.#attachProxy = proxy;
 		w[stats.name] = proxy;
-	}
-
-	#unpatchDamage() {
-		if (this.#damageName && this.#damageOrig && w[this.#damageName] === this.#damageProxy) {
-			w[this.#damageName] = this.#damageOrig;
-		}
-		this.#damageName = undefined;
-		this.#damageOrig = undefined;
-		this.#damageProxy = undefined;
 	}
 
 	#unpatchSpread() {
@@ -411,7 +373,6 @@ export default class GunModifier extends Mod {
 			if (!this.enabled) return;
 			this.#patchSpread();
 			this.#patchRecoil();
-			this.#patchDamage();
 			this.#patchAttachments();
 		});
 	}
@@ -419,7 +380,6 @@ export default class GunModifier extends Mod {
 	protected onDisable(): void {
 		this.#unpatchSpread();
 		this.#unpatchRecoil();
-		this.#unpatchDamage();
 		this.#unpatchAttachments();
 	}
 }
