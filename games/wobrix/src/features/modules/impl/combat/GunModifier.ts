@@ -1,5 +1,7 @@
 import { Category, createProxy, Mod } from "@vape-rewrite/core";
 
+import Bus from "@/Bus";
+import type { MoveData } from "@/events";
 import { ready } from "@/hooks/gameHook";
 import { findRecoilFunction, findSpreadFunction } from "@/utils/discover";
 
@@ -14,6 +16,8 @@ export default class GunModifier extends Mod {
 	readonly #recoilSetting = this.createToggleSetting("Modify Recoil", true);
 	readonly #recoilYawSetting = this.createSliderSetting("Recoil Yaw%", 0, 0, 100);
 	readonly #recoilPitchSetting = this.createSliderSetting("Recoil Pitch%", 0, 0, 100);
+	readonly #infiniteAmmoSetting = this.createToggleSetting("Infinite Ammo", true);
+	readonly #instantReloadSetting = this.createToggleSetting("Instant Reload", true);
 
 	#spreadName: string | undefined;
 	#spreadOrig: Function | undefined;
@@ -25,6 +29,40 @@ export default class GunModifier extends Mod {
 
 	#isLocal(arg: any): boolean {
 		return !!arg?.isPlayer;
+	}
+
+	@Bus.Subscribe("postMove")
+	private onPostMove({ ent }: MoveData) {
+		if (!ent?.alive || !ent.isPlayer) return;
+		const arms = ent.arms;
+		if (!arms?.slots || typeof arms.cur !== "number") return;
+
+		if (this.#instantReloadSetting.value() && arms.reload) {
+			const reload = arms.reload;
+			if (reload.tube) {
+				const slot = arms.slots[arms.cur];
+				if (slot?.def) {
+					const add = Math.min(
+						Math.max(0, (slot.def.mag ?? 0) - (slot.mag ?? 0)),
+						Math.max(0, slot.reserve ?? 0),
+					);
+					slot.mag = (slot.mag ?? 0) + add;
+					slot.reserve = Math.max(0, (slot.reserve ?? 0) - add);
+				}
+				arms.reload = null;
+			} else if (typeof reload.dur === "number") {
+				// The weapon update completes the fill once t reaches dur.
+				reload.t = reload.dur;
+			}
+		}
+
+		if (this.#infiniteAmmoSetting.value()) {
+			for (const slot of arms.slots) {
+				if (!slot?.def) continue;
+				slot.mag = slot.def.mag;
+				slot.reserve = Math.max(slot.reserve ?? 0, slot.def.reserve ?? 0);
+			}
+		}
 	}
 
 	#patchSpread() {
