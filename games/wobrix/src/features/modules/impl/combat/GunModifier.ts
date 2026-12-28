@@ -3,7 +3,7 @@ import { Category, createProxy, Mod } from "@vape-rewrite/core";
 import Bus from "@/Bus";
 import type { MoveData } from "@/events";
 import { ready } from "@/hooks/gameHook";
-import { findRecoilFunction, findSpreadFunction } from "@/utils/discover";
+import { findDamageFunction, findRecoilFunction, findSpreadFunction } from "@/utils/discover";
 
 const w = (unsafeWindow ?? window) as any;
 
@@ -18,6 +18,8 @@ export default class GunModifier extends Mod {
 	readonly #recoilPitchSetting = this.createSliderSetting("Recoil Pitch%", 0, 0, 100);
 	readonly #infiniteAmmoSetting = this.createToggleSetting("Infinite Ammo", true);
 	readonly #instantReloadSetting = this.createToggleSetting("Instant Reload", true);
+	readonly #damageSpoofSetting = this.createToggleSetting("Spoof Damage", true);
+	readonly #damageMultiplierSetting = this.createSliderSetting("Damage Multiplier %", 200, 1, 1000);
 
 	#spreadName: string | undefined;
 	#spreadOrig: Function | undefined;
@@ -26,6 +28,10 @@ export default class GunModifier extends Mod {
 	#recoilName: string | undefined;
 	#recoilOrig: Function | undefined;
 	#recoilProxy: Function | undefined;
+
+	#damageName: string | undefined;
+	#damageOrig: Function | undefined;
+	#damageProxy: Function | undefined;
 
 	#isLocal(arg: any): boolean {
 		return !!arg?.isPlayer;
@@ -109,6 +115,42 @@ export default class GunModifier extends Mod {
 		w[recoil.name] = proxy;
 	}
 
+	#patchDamage() {
+		if (this.#damageProxy || this.#damageName) return;
+		const damage = findDamageFunction();
+		if (!damage) return;
+		const orig = w[damage.name];
+		if (typeof orig !== "function") return;
+		const proxy = createProxy(orig, {
+			apply: (target, thisArg, argArray: any[]) => {
+				if (
+					this.#damageSpoofSetting.value() &&
+					typeof argArray[1] === "number" &&
+					argArray[2]?.isPlayer &&
+					argArray[2] !== argArray[0]
+				) {
+					const args = argArray.slice();
+					args[1] = argArray[1] * (this.#damageMultiplierSetting.value() / 100);
+					return Reflect.apply(target, thisArg, args);
+				}
+				return Reflect.apply(target, thisArg, argArray);
+			},
+		});
+		this.#damageName = damage.name;
+		this.#damageOrig = orig;
+		this.#damageProxy = proxy;
+		w[damage.name] = proxy;
+	}
+
+	#unpatchDamage() {
+		if (this.#damageName && this.#damageOrig && w[this.#damageName] === this.#damageProxy) {
+			w[this.#damageName] = this.#damageOrig;
+		}
+		this.#damageName = undefined;
+		this.#damageOrig = undefined;
+		this.#damageProxy = undefined;
+	}
+
 	#unpatchSpread() {
 		if (this.#spreadName && this.#spreadOrig && w[this.#spreadName] === this.#spreadProxy) {
 			w[this.#spreadName] = this.#spreadOrig;
@@ -132,11 +174,13 @@ export default class GunModifier extends Mod {
 			if (!this.enabled) return;
 			this.#patchSpread();
 			this.#patchRecoil();
+			this.#patchDamage();
 		});
 	}
 
 	protected onDisable(): void {
 		this.#unpatchSpread();
 		this.#unpatchRecoil();
+		this.#unpatchDamage();
 	}
 }
