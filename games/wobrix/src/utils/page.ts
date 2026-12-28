@@ -80,6 +80,30 @@ export function resolvePageGlobals(names: string[]): Map<string, any> {
 	return out;
 }
 
+/**
+ * Resolve identifiers in the page's global lexical scope, ignoring shadowing
+ * window properties. Useful when a global `window.T0` function hides a
+ * top-level `const T0` binding from direct property access.
+ */
+export function resolveLexicalGlobals(names: string[]): Map<string, any> {
+	const out = new Map<string, any>();
+	const safe = names.filter((name) => /^[A-Za-z_$][\w$]*$/.test(name));
+	if (safe.length === 0 || pageEvalDisabled) return out;
+	const checks = safe
+		.map(
+			(name) =>
+				`try { if (typeof ${name} !== "undefined") r[${JSON.stringify(name)}] = ${name}; } catch {}`,
+		)
+		.join("\n");
+	const result = evaluateInPage(`(() => { const r = {}; ${checks} return r; })()`);
+	if (result && typeof result === "object") {
+		for (const [name, value] of Object.entries(result)) {
+			if (value !== undefined && value !== null) out.set(name, value);
+		}
+	}
+	return out;
+}
+
 export function pageFunctionSource(fn: Function): string {
 	try {
 		return Function.prototype.toString.call(fn);

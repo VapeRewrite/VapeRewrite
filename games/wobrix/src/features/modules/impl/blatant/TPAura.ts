@@ -6,7 +6,10 @@ import { getLocalEntity } from "@/hooks/moveHook";
 import { ensureSnapshotHook, setStateSpoofer } from "@/hooks/snapshotHook";
 import {
 	clearRuntimeEntities,
+	findGrenadeSpawnFunction,
+	findLocalControllerState,
 	findLocalShotFeedbackFunction,
+	findNetEventFunction,
 	findRayFunction,
 	findRecoilFunction,
 	findReloadFunction,
@@ -45,12 +48,18 @@ export default class TPAura extends Mod {
 
 	readonly #rangeSetting = this.createSliderSetting("Range", 30, 1, 100, 0.5);
 	readonly #distanceSetting = this.createSliderSetting("TP Distance", 1.6, 0.5, 5, 0.1);
+	readonly #grenadeSetting = this.createToggleSetting("Use Grenades", true);
 
 	#spoof: SpoofState | undefined;
 	#spoofShots = 0;
 	#nextMeleeAt = 0;
+	#nextGrenadeAt = 0;
 	#player: any;
 	#arms: any;
+	#nadePlayer: any;
+	#virtualNades = -1;
+	#lastDomNades = 0;
+	#lastNadeType = "";
 
 
 	#reset() {
@@ -65,6 +74,11 @@ export default class TPAura extends Mod {
 			this.#player = player;
 			this.#arms = arms;
 			this.#nextMeleeAt = 0;
+			this.#nextGrenadeAt = 0;
+			this.#nadePlayer = undefined;
+			this.#virtualNades = -1;
+			this.#lastDomNades = 0;
+			this.#lastNadeType = "";
 			this.#reset();
 			clearRuntimeEntities();
 		}
@@ -128,6 +142,122 @@ export default class TPAura extends Mod {
 				gun: { localToWorld: (vec: any) => vec, muzzleLocal: muzzle },
 			},
 		};
+	}
+
+	#readGrenadesFromDom(): { count: number; type: string } | undefined {
+		const el = document.getElementById("nades");
+		if (!el) return undefined;
+		const icons = Array.from(el.querySelectorAll("i"));
+		if (icons.length === 0) return undefined;
+		let count = 0;
+		let type = "frag";
+		for (const icon of icons) {
+			const cls = typeof icon.className === "string" ? icon.className : "";
+			if (!/\boff\b/.test(cls)) count++;
+			if (/\bflash\b/.test(cls)) type = "flash";
+			else if (/\bsmoke\b/.test(cls)) type = "smoke";
+			else if (/\bknife\b/.test(cls)) type = "knife";
+		}
+		return { count, type };
+	}
+
+	/** Current grenade count/type, preferring the live controller state. */
+	#getGrenades(player: any): { count: number; type: string; state: any; ctrl: any } {
+		const ctrl = findLocalControllerState();
+		if (ctrl) {
+			return {
+				count: Math.max(0, Number(ctrl.nades) || 0),
+				type: typeof ctrl.nadeType === "string" ? ctrl.nadeType : "frag",
+				state: ctrl.nadeState,
+				ctrl,
+			};
+		}
+
+		const dom = this.#readGrenadesFromDom();
+		if (!dom) return { count: 0, type: "frag", state: undefined, ctrl: undefined };
+		if (
+			this.#nadePlayer !== player ||
+			this.#virtualNades < 0 ||
+			this.#lastNadeType !== dom.type
+		) {
+			this.#nadePlayer = player;
+			this.#virtualNades = dom.count;
+			this.#lastDomNades = dom.count;
+			this.#lastNadeType = dom.type;
+		} else if (dom.count < this.#lastDomNades) {
+			// A real throw/pickup changed the HUD; never let a HUD rewrite add
+			// virtual grenades back after TPAura used one of its tracked ones.
+			this.#virtualNades = Math.min(this.#virtualNades, dom.count);
+			this.#lastDomNades = dom.count;
+		}
+		return {
+			count: Math.max(0, this.#virtualNades),
+			type: dom.type,
+			state: undefined,
+			ctrl: undefined,
+		};
+	}
+
+	#consumeGrenade(info: { type: string; ctrl: any }): boolean {
+		if (info.ctrl) {
+			info.ctrl.nades = Math.max(0, (Number(info.ctrl.nades) || 0) - 1);
+			return true;
+		}
+		if (this.#virtualNades <= 0) return false;
+		this.#virtualNades--;
+		this.#lastDomNades = this.#virtualNades;
+		// Reflect the use in the HUD when we only have the DOM to go on.
+		const el = document.getElementById("nades");
+		if (el) {
+			const icons = Array.from(el.querySelectorAll("i"));
+			for (let i = icons.length - 1; i >= 0; i--) {
+				const icon = icons[i];
+				if (!icon.classList.contains("off")) {
+					icon.classList.add("off");
+					break;
+				}
+			}
+		}
+		return true;
+	}
+
+	/** Spawn a grenade directly at the victim and mirror the native throw event. */
+	#throwGrenade(player: any, target: { x: number; y: number; z: number }, type: string): boolean {
+		const spawnFn = findGrenadeSpawnFunction();
+		if (!spawnFn) return false;
+		const fuse = 0.12;
+		let pos: any;
+		let vel: any;
+		try {
+			pos = player.pos.clone();
+			pos.set(target.x, target.y, target.z);
+			vel = player.pos.clone();
+			vel.set(0, 0, 0);
+			Reflect.apply(spawnFn.fn, w, [player, pos, vel, fuse, type]);
+		} catch {
+			return false;
+		}
+		const netFn = findNetEventFunction();
+		if (netFn) {
+			const r2 = (v: number) => Math.round(v * 100) / 100;
+			try {
+				Reflect.apply(netFn.fn, w, [
+					{
+						k: "nade",
+						px: r2(target.x),
+						py: r2(target.y),
+						pz: r2(target.z),
+						vx: 0,
+						vy: 0,
+						vz: 0,
+						fu: r2(fuse),
+						ty: type,
+					},
+					player,
+				]);
+			} catch {}
+		}
+		return true;
 	}
 
 	@Bus.Subscribe("preMove")
@@ -198,6 +328,16 @@ export default class TPAura extends Mod {
 
 		if (meleeOnly) {
 			const now = performance.now() / 1000;
+			if (this.#grenadeSetting.value()) {
+				const nade = this.#getGrenades(player);
+				if (nade.count > 0 && nade.type !== "knife" && !nade.state) {
+					if (now < this.#nextGrenadeAt) return;
+					if (!this.#throwGrenade(player, bestTarget, nade.type)) return;
+					if (!this.#consumeGrenade(nade)) return;
+					this.#nextGrenadeAt = now + 0.75;
+					return;
+				}
+			}
 			if (now < this.#nextMeleeAt) return;
 			drawMelee();
 			const hit = performMeleeHit(player, best);

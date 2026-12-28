@@ -1,4 +1,4 @@
-import { findPageFunctions, resolvePageGlobals } from "./page";
+import { findPageFunctions, resolveLexicalGlobals, resolvePageGlobals } from "./page";
 
 const RESERVED = new Set([
 	"break", "case", "catch", "class", "const", "continue", "debugger", "default",
@@ -86,7 +86,7 @@ function isEntityList(value: any): boolean {
 function isMatchState(value: any): boolean {
 	return (
 		value !== null &&
-		typeof value === "object" &&
+		(typeof value === "object" || typeof value === "function") &&
 		typeof value.state === "string" &&
 		typeof value.time === "number" &&
 		typeof value.mode === "string"
@@ -220,12 +220,32 @@ export function discoverRefs(force = false): DiscoveredRefs {
 	// 1. Window-attached / page-evaluated globals (full game state when the
 	//    page permits evaluation; matches/settings are optional).
 	const globals = resolvePageGlobals(candidateNames);
-	for (const value of globals.values()) {
+	const unrecognized: string[] = [];
+	const collect = (value: any): boolean => {
 		try {
-			if (Array.isArray(value) && isEntityList(value)) entityLists.push(value);
-			else if (isMatchState(value)) matchStates.push(value);
-			else if (isSettings(value)) settings.push(value);
+			if (Array.isArray(value) && isEntityList(value)) {
+				entityLists.push(value);
+				return true;
+			}
+			if (isMatchState(value)) {
+				matchStates.push(value);
+				return true;
+			}
+			if (isSettings(value)) {
+				settings.push(value);
+				return true;
+			}
 		} catch {}
+		return false;
+	};
+	for (const [name, value] of globals) {
+		if (!collect(value)) unrecognized.push(name);
+	}
+	// A window property with the same minified name can shadow the real
+	// top-level lexical binding (e.g. window.T0 is a function while the match
+	// state is a lexical `const T0`). Try the lexical scope for those names.
+	if (unrecognized.length > 0) {
+		for (const value of resolveLexicalGlobals(unrecognized).values()) collect(value);
 	}
 
 	// 2. Runtime-captured entities from hooked calls. Works even under a strict
@@ -624,7 +644,7 @@ export function findCtfStateFunction(): MovementFunction | undefined {
 	for (const fn of findPageFunctions()) {
 		const s = fn.source;
 		if (
-			s.includes("at===1?Y8(") &&
+			s.match(/at===1\?\w+\(/) &&
 			s.includes("score.slice()") &&
 			s.includes("Math.ceil(") &&
 			!s.includes("function Yse")
@@ -644,7 +664,7 @@ export function findNetIdFunction(): MovementFunction | undefined {
 	for (const fn of findPageFunctions()) {
 		const s = fn.source;
 		if (
-			s.includes("t3.me") &&
+			s.includes(".me") &&
 			s.includes(".isRemote") &&
 			s.includes(".netBot") &&
 			s.includes(".netId")
@@ -664,10 +684,10 @@ export function findAreaPointRenderFunction(): MovementFunction | undefined {
 	for (const fn of findPageFunctions()) {
 		const s = fn.source;
 		if (
-			s.includes("t.contest)return") &&
-			s.includes("t.owner===-1)return") &&
-			s.includes("Bae.hot") &&
-			s.includes("Bae.ally")
+			s.includes(".contest)return") &&
+			s.includes(".owner===-1)return") &&
+			s.includes(".hot") &&
+			s.includes(".ally")
 		) {
 			cachedAreaPointRender = fn;
 			return fn;
@@ -714,9 +734,9 @@ export function findUavDeployFunction(): MovementFunction | undefined {
 	for (const fn of findPageFunctions()) {
 		const s = fn.source;
 		if (
-			s.includes("QW.ks.uav") &&
-			s.includes('RY("uav")') &&
-			s.includes("QW.ks.uav=false")
+			s.includes(".ks.uav") &&
+			s.includes('("uav")') &&
+			s.includes(".ks.uav=false")
 		) {
 			cachedUavDeploy = fn;
 			return fn;
@@ -733,10 +753,10 @@ export function findHeliDeployFunction(): MovementFunction | undefined {
 	for (const fn of findPageFunctions()) {
 		const s = fn.source;
 		if (
-			s.includes("QW.ks.heli") &&
-			s.includes("SK(QW.ent)") &&
-			s.includes('RY("heli")') &&
-			s.includes("QW.ks.heli=false")
+			s.includes(".ks.heli") &&
+			s.match(/\w+\(\w+\.ent\)/) &&
+			s.includes('("heli")') &&
+			s.includes(".ks.heli=false")
 		) {
 			cachedHeliDeploy = fn;
 			return fn;
@@ -753,12 +773,164 @@ export function findHeliActiveFunction(): MovementFunction | undefined {
 	for (const fn of findPageFunctions()) {
 		const s = fn.source;
 		if (
-			s.includes("XV.helis.some") &&
+			s.includes(".helis.some") &&
 			s.includes('state!=="crash"') &&
-			s.includes("owner===t")
+			s.includes("owner===") &&
+			!s.includes(".inMecha")
 		) {
 			cachedHeliActive = fn;
 			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedFpvUse: MovementFunction | undefined;
+
+/** Uses the player's ready kamikaze drone (`mY("fpv")`). */
+export function findFpvUseFunction(): MovementFunction | undefined {
+	if (cachedFpvUse) return cachedFpvUse;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.match(/\.ks\[\w+\]&&\w+\(\w+\)/) &&
+			s.match(/\.ks\[\w+\]=false/)
+		) {
+			cachedFpvUse = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedDroneUpdate: MovementFunction | undefined;
+
+/** Per-frame update of an active kamikaze drone (`HJ`). */
+export function findDroneUpdateFunction(): MovementFunction | undefined {
+	if (cachedDroneUpdate) return cachedDroneUpdate;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.match(/\w+\.t\+=\w+;if\(\w+\.ai\)/) &&
+			s.includes(".accel") &&
+			s.match(/\w+\.boom||\w+\.t>=\w+.life/)
+		) {
+			cachedDroneUpdate = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+const runtimeDrones = new Map<any, number>();
+const RUNTIME_DRONE_TTL = 500;
+
+/** Remember a live kamikaze drone object seen during its update. */
+export function captureRuntimeDrone(drone: any): void {
+	try {
+		if (
+			drone === null ||
+			typeof drone !== "object" ||
+			!drone.owner ||
+			!drone.pos ||
+			typeof drone.pos.x !== "number"
+		) {
+			return;
+		}
+		runtimeDrones.set(drone, performance.now());
+	} catch {}
+}
+
+/** Kamikaze drones seen updated in the last 500 ms. */
+export function getRuntimeDrones(): any[] {
+	const now = performance.now();
+	for (const [drone, seenAt] of runtimeDrones) {
+		if (now - seenAt > RUNTIME_DRONE_TTL || drone.dead) {
+			runtimeDrones.delete(drone);
+		}
+	}
+	return [...runtimeDrones.keys()];
+}
+
+
+let cachedGrenadeSpawn: MovementFunction | undefined;
+
+/** Spawns a thrown frag/flash/smoke grenade (`Eq`). */
+export function findGrenadeSpawnFunction(): MovementFunction | undefined {
+	if (cachedGrenadeSpawn) return cachedGrenadeSpawn;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes("asleep:false") &&
+			s.includes("spinW:") &&
+			s.includes("axis:") &&
+			s.includes(".normalize()") &&
+			s.includes(".clone()")
+		) {
+			cachedGrenadeSpawn = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedNetEvent: MovementFunction | undefined;
+
+/** Queues an outbound network event for an entity (`R7`). */
+export function findNetEventFunction(): MovementFunction | undefined {
+	if (cachedNetEvent) return cachedNetEvent;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes(".netQ") &&
+			s.includes(".list.push") &&
+			s.includes(".snapshot=null") &&
+			s.includes('"hit"') &&
+			s.includes('"kill"')
+		) {
+			cachedNetEvent = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedControllerState: any;
+let controllerSearchDone = false;
+
+/**
+ * The local controller state object (ammo/nade inventory, selected grenade).
+ * Discovered by shape through lexical globals; undefined when page evaluation
+ * is blocked or the object cannot be resolved.
+ */
+export function findLocalControllerState(): any | undefined {
+	if (cachedControllerState) return cachedControllerState;
+	if (controllerSearchDone) return undefined;
+	controllerSearchDone = true;
+
+	const names = new Set<string>();
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (!s.includes(".nadeType") || !s.includes(".nades") || !s.includes(".nadeState")) {
+			continue;
+		}
+		for (const id of identifiersIn(s)) {
+			if (id.length <= 6) names.add(id);
+		}
+	}
+	if (names.size === 0) return undefined;
+	for (const value of resolveLexicalGlobals([...names]).values()) {
+		if (
+			value !== null &&
+			typeof value === "object" &&
+			typeof value.nades === "number" &&
+			typeof value.nadeType === "string" &&
+			"nadeState" in value &&
+			value.ent &&
+			typeof value.ent.pos?.x === "number"
+		) {
+			cachedControllerState = value;
+			return value;
 		}
 	}
 	return undefined;
