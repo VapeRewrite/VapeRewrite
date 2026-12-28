@@ -1276,3 +1276,119 @@ export function findCollisionBoxQueryFunction(): MovementFunction | undefined {
 	}
 	return undefined;
 }
+
+let cachedNickCommit: MovementFunction | undefined;
+
+/** Commits the player's nickname from the account/input into network state (`Q3`). */
+export function findNickCommitFunction(): MovementFunction | undefined {
+	if (cachedNickCommit) return cachedNickCommit;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes('"cod_nick"') &&
+			s.includes('"netName"') &&
+			s.includes(".displayName") &&
+			s.includes(".trim()") &&
+			s.includes("setItem(")
+		) {
+			cachedNickCommit = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedAccountState: any;
+
+function isAccountState(value: any): boolean {
+	return (
+		value !== null &&
+		typeof value === "object" &&
+		"user" in value &&
+		"level" in value &&
+		"stats" in value &&
+		"carryCap" in value &&
+		"claimKey" in value &&
+		typeof value.state === "string"
+	);
+}
+
+/** Resolves the account state singleton (`xre`) with `user`, `level`, `seq`, etc. */
+export function findAccountState(): any {
+	if (isAccountState(cachedAccountState)) return cachedAccountState;
+	const ids = new Set<string>();
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			(s.includes(".carryCap=") && s.includes(".recent=") && s.includes(".stats=")) ||
+			(s.includes("1200,3500") && s.includes('"me"') && s.includes('.state="ready"'))
+		) {
+			for (const m of s.matchAll(/[A-Za-z_$][\w$]*/g)) {
+				if (m[0].length <= 12) ids.add(m[0]);
+			}
+		}
+	}
+	if (ids.size > 0) {
+		const names = [...ids];
+		for (const value of resolvePageGlobals(names).values()) {
+			if (isAccountState(value)) {
+				cachedAccountState = value;
+				return value;
+			}
+		}
+		for (const value of resolveLexicalGlobals(names).values()) {
+			if (isAccountState(value)) {
+				cachedAccountState = value;
+				return value;
+			}
+		}
+	}
+	return undefined;
+}
+
+let cachedPlatformState: any;
+
+function isPlatformState(value: any): boolean {
+	return (
+		value !== null &&
+		typeof value === "object" &&
+		"user" in value &&
+		"sdk" in value &&
+		"userReady" in value &&
+		"adBusy" in value &&
+		"noChat" in value
+	);
+}
+
+/** Resolves the portal/platform state singleton (`ke`) with `user`, `sdk`, etc. */
+export function findPlatformState(): any {
+	if (isPlatformState(cachedPlatformState)) return cachedPlatformState;
+	const ids = new Set<string>();
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			(s.includes(".adBusy") && s.includes(".adOn")) ||
+			(s.includes(".userReady") && s.includes(".sdk"))
+		) {
+			for (const m of s.matchAll(/[A-Za-z_$][\w$]*/g)) {
+				if (m[0].length <= 12) ids.add(m[0]);
+			}
+		}
+	}
+	if (ids.size > 0) {
+		const names = [...ids];
+		for (const value of resolvePageGlobals(names).values()) {
+			if (isPlatformState(value)) {
+				cachedPlatformState = value;
+				return value;
+			}
+		}
+		for (const value of resolveLexicalGlobals(names).values()) {
+			if (isPlatformState(value)) {
+				cachedPlatformState = value;
+				return value;
+			}
+		}
+	}
+	return undefined;
+}
