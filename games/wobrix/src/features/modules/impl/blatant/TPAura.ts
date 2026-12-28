@@ -95,11 +95,12 @@ export default class TPAura extends Mod {
 		if (!local || ent !== local) return;
 		const s = snapshot.s;
 		if (!Array.isArray(s) || s.length < 5) return;
-		const r2 = (v: number) => Math.round(v * 100) / 100;
 		const r3 = (v: number) => Math.round(v * 1000) / 1000;
-		s[0] = r2(spoof.x);
-		s[1] = r2(spoof.y);
-		s[2] = r2(spoof.z);
+		// Leave s[0..2] (position) as the real local position. Rewriting it to
+		// the teleport spot made the server see repeated impossible position
+		// jumps ("sustained excessive speed") right before confirmed kills.
+		// Hit events are still valid because the host trusts client-computed
+		// damage and only uses the snapshot position for remote rendering.
 		s[3] = r3(spoof.yaw);
 		s[4] = r3(spoof.pitch);
 		if (s.length > 6) {
