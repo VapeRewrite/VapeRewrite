@@ -615,3 +615,151 @@ export function findKnifeHolsterFunction(): MovementFunction | undefined {
 	}
 	return undefined;
 }
+
+let cachedCtfState: MovementFunction | undefined;
+
+/** Returns the current CTF flag state/score snapshot (`{ f, s, ... }`). */
+export function findCtfStateFunction(): MovementFunction | undefined {
+	if (cachedCtfState) return cachedCtfState;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes("at===1?Y8(") &&
+			s.includes("score.slice()") &&
+			s.includes("Math.ceil(") &&
+			!s.includes("function Yse")
+		) {
+			cachedCtfState = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedNetId: MovementFunction | undefined;
+
+/** Resolves an entity to its network peer id (`Y8`). */
+export function findNetIdFunction(): MovementFunction | undefined {
+	if (cachedNetId) return cachedNetId;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes("t3.me") &&
+			s.includes(".isRemote") &&
+			s.includes(".netBot") &&
+			s.includes(".netId")
+		) {
+			cachedNetId = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedAreaPointRender: MovementFunction | undefined;
+
+/** Per-frame color lookup for domination/hardpoint area points (`Fae`). */
+export function findAreaPointRenderFunction(): MovementFunction | undefined {
+	if (cachedAreaPointRender) return cachedAreaPointRender;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes("t.contest)return") &&
+			s.includes("t.owner===-1)return") &&
+			s.includes("Bae.hot") &&
+			s.includes("Bae.ally")
+		) {
+			cachedAreaPointRender = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+const runtimeAreaPoints = new Map<any, number>();
+const RUNTIME_AREA_POINT_TTL = 500;
+
+/** Remember a live domination/hardpoint point seen during its render pass. */
+export function captureRuntimeAreaPoint(point: any): void {
+	try {
+		if (
+			point === null ||
+			typeof point !== "object" ||
+			typeof point.x !== "number" ||
+			typeof point.y !== "number" ||
+			typeof point.z !== "number" ||
+			typeof point.owner !== "number" ||
+			typeof point.v !== "number"
+		) {
+			return;
+		}
+		runtimeAreaPoints.set(point, performance.now());
+	} catch {}
+}
+
+/** Area points (domination A/B/C or the hardpoint) seen in the last frame. */
+export function getRuntimeAreaPoints(): any[] {
+	const now = performance.now();
+	for (const [point, seenAt] of runtimeAreaPoints) {
+		if (now - seenAt > RUNTIME_AREA_POINT_TTL) runtimeAreaPoints.delete(point);
+	}
+	return [...runtimeAreaPoints.keys()];
+}
+
+let cachedUavDeploy: MovementFunction | undefined;
+
+/** Uses the player's ready UAV (`BY`). */
+export function findUavDeployFunction(): MovementFunction | undefined {
+	if (cachedUavDeploy) return cachedUavDeploy;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes("QW.ks.uav") &&
+			s.includes('RY("uav")') &&
+			s.includes("QW.ks.uav=false")
+		) {
+			cachedUavDeploy = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedHeliDeploy: MovementFunction | undefined;
+
+/** Uses the player's ready helicopter (`iJ`). */
+export function findHeliDeployFunction(): MovementFunction | undefined {
+	if (cachedHeliDeploy) return cachedHeliDeploy;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes("QW.ks.heli") &&
+			s.includes("SK(QW.ent)") &&
+			s.includes('RY("heli")') &&
+			s.includes("QW.ks.heli=false")
+		) {
+			cachedHeliDeploy = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedHeliActive: MovementFunction | undefined;
+
+/** Whether the player's team already has an airborne helicopter (`SK`). */
+export function findHeliActiveFunction(): MovementFunction | undefined {
+	if (cachedHeliActive) return cachedHeliActive;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes("XV.helis.some") &&
+			s.includes('state!=="crash"') &&
+			s.includes("owner===t")
+		) {
+			cachedHeliActive = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
