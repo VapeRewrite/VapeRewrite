@@ -6,15 +6,21 @@ import { Mod } from "@vape-rewrite/core";
 
 import { Subscribe } from "@/event/Bus";
 
+const RLI = "\u2067";
+const PDI = "\u2069";
+
 export default class FilterBypass extends Mod {
 	public name = "FilterBypass";
 	category = Category.UTILITY;
 
 	@Subscribe("sendPacket")
 	public editMessage(pkt: CancelableWrapper<C2SPacket>) {
-		if ("text" in pkt.data && !pkt.data.text.startsWith("/")) {
-			// https://unicode-explorer.com/c/202E
-			pkt.data.text = `\u{202E}${pkt.data.text.split("").reverse().join("")}`;
+		if (!("text" in pkt.data)) return;
+
+		let value = String(pkt.data.text ?? "");
+		if (value && !value.startsWith("/") && !value.startsWith(RLI)) {
+			value = RLI + value + PDI;
 		}
+		pkt.data.text = value;
 	}
 }

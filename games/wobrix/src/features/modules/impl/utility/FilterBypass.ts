@@ -5,7 +5,8 @@ import {
 	findProfanityFilterFunction,
 } from "@/utils/discover";
 
-const RLO = "\u202E";
+const RLI = "\u2067";
+const PDI = "\u2069";
 const w = (unsafeWindow ?? window) as any;
 
 export default class FilterBypass extends Mod {
@@ -37,10 +38,8 @@ export default class FilterBypass extends Mod {
 		if (typeof original !== "function") return;
 		const wrapper = (text: any) => {
 			let value = String(text ?? "");
-			if (value && !value.startsWith("/") && !value.startsWith(RLO)) {
-				// RLO makes the reversed text render in the normal direction while
-				// the raw outbound string no longer matches word filters.
-				value = RLO + Array.from(value).reverse().join("");
+			if (value && !value.startsWith("/") && !value.startsWith(RLI)) {
+				value = RLI + value + PDI;
 			}
 			return Reflect.apply(original, w, [value]);
 		};
