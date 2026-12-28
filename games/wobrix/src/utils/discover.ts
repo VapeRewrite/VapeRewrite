@@ -1,0 +1,617 @@
+import { findPageFunctions, resolvePageGlobals } from "./page";
+
+const RESERVED = new Set([
+	"break", "case", "catch", "class", "const", "continue", "debugger", "default",
+	"delete", "do", "else", "export", "extends", "finally", "for", "function", "if",
+	"import", "in", "instanceof", "let", "new", "return", "super", "switch", "this",
+	"throw", "try", "typeof", "var", "void", "while", "with", "yield", "await",
+	"true", "false", "null", "undefined", "NaN", "Infinity",
+]);
+
+function identifiersIn(source: string): string[] {
+	const ids = new Set<string>();
+	const matches = source.match(/[A-Za-z_$][\w$]*/g);
+	if (!matches) return [];
+	for (const id of matches) {
+		if (id.length > 64) continue;
+		if (RESERVED.has(id)) continue;
+		ids.add(id);
+	}
+	return [...ids];
+}
+
+export interface MovementFunction {
+	name: string;
+	fn: Function;
+	source: string;
+}
+
+let cachedMovement: MovementFunction | undefined;
+
+/**
+ * The local-player movement step is identified by the movement-specific
+ * fields it reads/writes, not by its minified name.
+ */
+export function findMovementFunction(): MovementFunction | undefined {
+	if (cachedMovement) return cachedMovement;
+	const required = [".slideCd", ".slideSpd", ".sprintBusyOk", "diveLanded"];
+	for (const fn of findPageFunctions()) {
+		if (required.every((marker) => fn.source.includes(marker))) {
+			cachedMovement = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedEntityTick: MovementFunction | undefined;
+
+/**
+ * The per-entity update step (run for bots and remote players every tick).
+ * Captured as a fallback source of entities when lexical globals can't be read
+ * because of CSP.
+ */
+export function findEntityTickFunction(): MovementFunction | undefined {
+	if (cachedEntityTick) return cachedEntityTick;
+	const required = [".isRemote", ".netBot", ".respawnT", ".aggr"];
+	for (const fn of findPageFunctions()) {
+		if (required.every((marker) => fn.source.includes(marker))) {
+			cachedEntityTick = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+function looksLikeEntity(value: any): boolean {
+	return (
+		value !== null &&
+		typeof value === "object" &&
+		value.pos !== null &&
+		typeof value.pos === "object" &&
+		typeof value.pos.x === "number" &&
+		typeof value.pos.y === "number" &&
+		typeof value.pos.z === "number" &&
+		typeof value.team === "number" &&
+		"alive" in value
+	);
+}
+
+function isEntityList(value: any): boolean {
+	if (!Array.isArray(value)) return false;
+	if (value.length === 0) return false;
+	return value.some(looksLikeEntity);
+}
+
+function isMatchState(value: any): boolean {
+	return (
+		value !== null &&
+		typeof value === "object" &&
+		typeof value.state === "string" &&
+		typeof value.time === "number" &&
+		typeof value.mode === "string"
+	);
+}
+
+function isSettings(value: any): boolean {
+	return (
+		value !== null &&
+		typeof value === "object" &&
+		typeof value.sens === "number" &&
+		typeof value.fov === "number"
+	);
+}
+
+/**
+ * Entities seen in hooked game calls, with the last time they were ticked.
+ * Stale entries expire so entities from a match you left don't keep showing up.
+ */
+const runtimeEntities = new Map<any, number>();
+const RUNTIME_ENTITY_TTL = 750;
+let runtimeVersion = 0;
+let lastRuntimeLocal: any;
+
+/** Remember an entity seen in a hooked game call (movement / entity tick). */
+export function captureRuntimeEntity(value: any): void {
+	try {
+		if (
+			value === null ||
+			typeof value !== "object" ||
+			typeof value.pos?.x !== "number" ||
+			typeof value.pos?.y !== "number" ||
+			typeof value.pos?.z !== "number" ||
+			!("alive" in value)
+		) {
+			return;
+		}
+		if (value.isPlayer) {
+			if (lastRuntimeLocal && lastRuntimeLocal !== value) {
+				runtimeEntities.clear();
+				runtimeVersion++;
+			}
+			lastRuntimeLocal = value;
+		}
+		const now = performance.now();
+		if (!runtimeEntities.has(value)) {
+			if (runtimeEntities.size > 512) runtimeEntities.clear();
+			runtimeVersion++;
+		}
+		runtimeEntities.set(value, now);
+	} catch {}
+}
+
+/** Drop all captured entities, e.g. when the local player respawns into a new match. */
+export function clearRuntimeEntities(): void {
+	if (runtimeEntities.size === 0) return;
+	runtimeEntities.clear();
+	runtimeVersion++;
+}
+
+/** Entities ticked recently; entries from a finished/left match expire. */
+export function getRuntimeEntities(): any[] {
+	const now = performance.now();
+	let pruned = false;
+	for (const [entity, seenAt] of runtimeEntities) {
+		if (now - seenAt > RUNTIME_ENTITY_TTL) {
+			runtimeEntities.delete(entity);
+			pruned = true;
+		}
+	}
+	if (pruned) runtimeVersion++;
+	return [...runtimeEntities.keys()];
+}
+
+export interface DiscoveredRefs {
+	entityLists: any[][];
+	matchStates: any[];
+	settings: any[];
+	candidateNames: string[];
+}
+
+let cached: DiscoveredRefs | undefined;
+let lastScan = 0;
+let cachedRuntimeVersion = -1;
+
+function collectSourceCandidates(): string[] {
+	const ids = new Set<string>();
+	// Movement step references the match state and many player fields.
+	const movement = findMovementFunction();
+	if (movement) identifiersIn(movement.source).forEach((id) => ids.add(id));
+
+	// Aim-target search / ray shooting loop over the entity array and touch
+	// alive/team/position fields. Collect identifiers from those too.
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		const isAimSearch =
+			s.includes("Math.acos") && s.includes("Math.asin") && s.includes(".alive");
+		const isEntityUser =
+			s.includes(".alive") &&
+			s.includes(".isPlayer") &&
+			s.includes(".team") &&
+			s.includes(".pos");
+		if (!isAimSearch && !isEntityUser) continue;
+		identifiersIn(s).forEach((id) => ids.add(id));
+	}
+	return [...ids];
+}
+
+/**
+ * Scan the page for game state objects. Safe to call repeatedly while the
+ * match is still initializing; results are refreshed if nothing was found.
+ */
+export function discoverRefs(force = false): DiscoveredRefs {
+	const now = performance.now();
+	// Refresh/prune the runtime set on every call so old-match entities expire.
+	const runtimeNow = getRuntimeEntities();
+	if (
+		!force &&
+		cached &&
+		now - lastScan < 1000 &&
+		cachedRuntimeVersion === runtimeVersion
+	) {
+		return cached;
+	}
+
+	const candidateNames = collectSourceCandidates();
+	let entityLists: any[][] = [];
+	let matchStates: any[] = [];
+	let settings: any[] = [];
+
+	// 1. Window-attached / page-evaluated globals (full game state when the
+	//    page permits evaluation; matches/settings are optional).
+	const globals = resolvePageGlobals(candidateNames);
+	for (const value of globals.values()) {
+		try {
+			if (Array.isArray(value) && isEntityList(value)) entityLists.push(value);
+			else if (isMatchState(value)) matchStates.push(value);
+			else if (isSettings(value)) settings.push(value);
+		} catch {}
+	}
+
+	// 2. Runtime-captured entities from hooked calls. Works even under a strict
+	//    CSP where the lexical globals holding the canonical list are unreadable.
+	if (runtimeNow.length > 0) entityLists.push(runtimeNow);
+
+	if (matchStates.length === 0 && cached) matchStates = cached.matchStates;
+	if (settings.length === 0 && cached) settings = cached.settings;
+
+	cached = { entityLists, matchStates, settings, candidateNames };
+	lastScan = now;
+	cachedRuntimeVersion = runtimeVersion;
+	return cached;
+}
+
+export function invalidateDiscovery(): void {
+	cached = undefined;
+}
+
+let cachedChatSend: MovementFunction | undefined;
+
+/** Page function that sanitizes and sends a chat message. */
+export function findChatSendFunction(): MovementFunction | undefined {
+	if (cachedChatSend) return cachedChatSend;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (s.includes('t:"chat",x:') && s.includes(".joined") && s.includes('.role==="off"')) {
+			cachedChatSend = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedDropTick: MovementFunction | undefined;
+
+/** Per-frame update of dropped weapons lying on the ground. */
+export function findDropTickFunction(): MovementFunction | undefined {
+	if (cachedDropTick) return cachedDropTick;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes(".landed") &&
+			s.includes(".landT") &&
+			s.includes(".spin") &&
+			s.includes("slerpQuaternions")
+		) {
+			cachedDropTick = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedWeaponSwitch: MovementFunction | undefined;
+
+/** Switches the entity to a slot index in its weapon loadout. */
+export function findWeaponSwitchFunction(): MovementFunction | undefined {
+	if (cachedWeaponSwitch) return cachedWeaponSwitch;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes(".switchTo=") &&
+			s.includes(".switching=") &&
+			s.includes(".reload=null") &&
+			s.includes(".autoReload=0") &&
+			s.includes(".slots.length") &&
+			!s.includes(".knifeOut=false")
+		) {
+			cachedWeaponSwitch = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedPickupWeapon: MovementFunction | undefined;
+
+/** Swaps the current weapon for the dropped weapon selected by the game. */
+export function findPickupWeaponFunction(): MovementFunction | undefined {
+	if (cachedPickupWeapon) return cachedPickupWeapon;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes(".knifeOut=false") &&
+			s.includes('"pickup"') &&
+			s.includes(".readyAt") &&
+			s.includes(".switchTo=")
+		) {
+			cachedPickupWeapon = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+/** Dropped weapons seen during the ground-drop update tick. */
+const runtimeDrops = new Map<any, number>();
+const RUNTIME_DROP_TTL = 750;
+
+export function captureRuntimeDrop(drop: any): void {
+	try {
+		if (
+			drop === null ||
+			typeof drop !== "object" ||
+			!drop.def ||
+			!drop.obj?.position ||
+			typeof drop.mag !== "number" ||
+			typeof drop.reserve !== "number"
+		) {
+			return;
+		}
+		runtimeDrops.set(drop, performance.now());
+	} catch {}
+}
+
+export function getRuntimeDrops(): any[] {
+	const now = performance.now();
+	for (const [drop, seenAt] of runtimeDrops) {
+		if (now - seenAt > RUNTIME_DROP_TTL) runtimeDrops.delete(drop);
+	}
+	return [...runtimeDrops.keys()];
+}
+
+let cachedRay: MovementFunction | undefined;
+
+/** Hitscan raycast: traces the world/entities and reports damage/hit events. */
+export function findRayFunction(): MovementFunction | undefined {
+	if (cachedRay) return cachedRay;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes('"ray"') &&
+			s.includes("flesh:") &&
+			s.includes(".range[0]") &&
+			s.includes(".range[1]")
+		) {
+			cachedRay = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedReload: MovementFunction | undefined;
+
+/** Starts a reload for the current weapon slot. */
+export function findReloadFunction(): MovementFunction | undefined {
+	if (cachedReload) return cachedReload;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes("shellStart") &&
+			s.includes("reloadEmpty") &&
+			s.includes("magout") &&
+			s.includes("magin")
+		) {
+			cachedReload = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedSnapshot: MovementFunction | undefined;
+
+/** Builds the local/remote player state snapshot sent in `p`/`ps` packets. */
+export function findStateSnapshotFunction(): MovementFunction | undefined {
+	if (cachedSnapshot) return cachedSnapshot;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes("ts:Math.round(") &&
+			s.includes("r.ev=") &&
+			s.includes("r.ak=") &&
+			s.includes("r.mk=")
+		) {
+			cachedSnapshot = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedSpread: MovementFunction | undefined;
+
+/** Computes the current weapon spread value. */
+export function findSpreadFunction(): MovementFunction | undefined {
+	if (cachedSpread) return cachedSpread;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes(".moveSpread") &&
+			s.includes(".spread[0]") &&
+			s.includes(".bipod") &&
+			s.includes(".scope") &&
+			s.includes(".onGround")
+		) {
+			cachedSpread = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedRecoil: MovementFunction | undefined;
+
+/** Computes per-shot recoil `{ kv, kh }` for a shooter/weapon. */
+export function findRecoilFunction(): MovementFunction | undefined {
+	if (cachedRecoil) return cachedRecoil;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes('pattern==="climb"') &&
+			s.includes('pattern==="smg"') &&
+			s.includes(".recoil") &&
+			s.includes(".bipod")
+		) {
+			cachedRecoil = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedProfanityFilter: MovementFunction | undefined;
+
+/** Client-side profanity filter that masks chat words with asterisks. */
+export function findProfanityFilterFunction(): MovementFunction | undefined {
+	if (cachedProfanityFilter) return cachedProfanityFilter;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes(".chatIn.test") &&
+			s.includes(".chatWord.test") &&
+			s.includes(".chatBrutIn.test") &&
+			s.includes(".chatBrutWord.test")
+		) {
+			cachedProfanityFilter = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedShotFeedback: MovementFunction | undefined;
+
+/** First-person shot feedback: view punch, muzzle flash, smoke, casing, sound. */
+export function findLocalShotFeedbackFunction(): MovementFunction | undefined {
+	if (cachedShotFeedback) return cachedShotFeedback;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes(".vpP+=") &&
+			s.includes(".vrollP+=") &&
+			s.includes("uniforms.uFlash.value") &&
+			s.includes(".smoke.spawn") &&
+			s.includes(".shots++")
+		) {
+			cachedShotFeedback = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedSatelliteActivate: MovementFunction | undefined;
+
+/** Activates the satellite killstreak for an entity/team. */
+export function findSatelliteActivateFunction(): MovementFunction | undefined {
+	if (cachedSatelliteActivate) return cachedSatelliteActivate;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes(".satOwner=") &&
+			s.includes(".sat[t.team]=") &&
+			s.includes('"sat_on"') &&
+			s.includes('"sat_enemy"')
+		) {
+			cachedSatelliteActivate = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedEmpActivate: MovementFunction | undefined;
+
+/** Activates the EMP killstreak (jams the enemy team's minimap/devices). */
+export function findEmpActivateFunction(): MovementFunction | undefined {
+	if (cachedEmpActivate) return cachedEmpActivate;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes(".iem[0]=") &&
+			s.includes(".iem[1]=") &&
+			s.includes(".iemOwner=") &&
+			s.includes('"iem_on"') &&
+			s.includes('"iem_enemy"')
+		) {
+			cachedEmpActivate = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedDamage: MovementFunction | undefined;
+
+/** Applies damage/kill events to an entity (the game's shared hurt function). */
+export function findDamageFunction(): MovementFunction | undefined {
+	if (cachedDamage) return cachedDamage;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes(".health-=") &&
+			s.includes(".dmgBy.set(") &&
+			s.includes(".finalPending") &&
+			s.includes(".hitLog")
+		) {
+			cachedDamage = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedMeleeSwing: MovementFunction | undefined;
+
+/** Starts a first-person melee swing (knife/bat/axe/sword animation + audio). */
+export function findPlayerMeleeSwingFunction(): MovementFunction | undefined {
+	if (cachedMeleeSwing) return cachedMeleeSwing;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes(".knifeTarget=") &&
+			s.includes(".knifeHit=false") &&
+			s.includes(".knifeNew=") &&
+			s.includes(".knifeKick=false") &&
+			s.includes(".swings++")
+		) {
+			cachedMeleeSwing = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedKnifeDraw: MovementFunction | undefined;
+
+/** Draws the melee weapon (sets the local knife-out state). */
+export function findKnifeDrawFunction(): MovementFunction | undefined {
+	if (cachedKnifeDraw) return cachedKnifeDraw;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes(".knifeOut=true") &&
+			s.includes(".knifeHold=") &&
+			s.includes(".reload=null") &&
+			s.includes(".boltT=0") &&
+			s.includes('"draw"')
+		) {
+			cachedKnifeDraw = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedKnifeHolster: MovementFunction | undefined;
+
+/** Holsters the melee weapon back to the selected gun. */
+export function findKnifeHolsterFunction(): MovementFunction | undefined {
+	if (cachedKnifeHolster) return cachedKnifeHolster;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes(".knifeOut=false") &&
+			s.includes(".busy=false") &&
+			!s.includes(".knifeHold=") &&
+			!s.includes(".readyAt") &&
+			!s.includes('"pickup"')
+		) {
+			cachedKnifeHolster = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
