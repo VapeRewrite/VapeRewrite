@@ -13,7 +13,7 @@ import {
 
 const w = (unsafeWindow ?? window) as any;
 
-const DEFAULT_STAFF_USERNAMES = "Rebios";
+const DEFAULT_STAFF_USERNAMES = ["Rebios"];
 
 type PageFn = { name: string; fn: Function };
 
@@ -35,9 +35,9 @@ export default class AntiStaff extends Mod {
 		"Alert",
 	);
 	readonly #staffSetting = this.createTextBoxSetting(
-		"Staff usernames (comma separated)",
-		DEFAULT_STAFF_USERNAMES,
-		"Rebios, staff_name",
+		"Additional staff usernames",
+		"",
+		"name1, name2",
 	);
 
 	#lastCheck = 0;
@@ -52,6 +52,10 @@ export default class AntiStaff extends Mod {
 		if (source === this.#parsedSource) return this.#parsedStaff;
 		this.#parsedSource = source;
 		const parsed = new Set<string>();
+		for (const name of DEFAULT_STAFF_USERNAMES) {
+			const normalized = normalizeName(name);
+			if (normalized) parsed.add(normalized);
+		}
 		for (const part of source.split(/[\n,;]+/)) {
 			const normalized = normalizeName(part);
 			if (normalized) parsed.add(normalized);
