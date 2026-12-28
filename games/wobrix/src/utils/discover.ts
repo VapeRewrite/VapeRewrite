@@ -995,6 +995,113 @@ export function findLoadProgressFunction(): MovementFunction | undefined {
 	return undefined;
 }
 
+/** Leaves/ends the current match and returns to the menu (`n2`). */
+export function findLeaveMatchFunction(): MovementFunction | undefined {
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes('.state="menu"') &&
+			s.includes("dee.edit=false") &&
+			s.includes("dee.lobbyBack") &&
+			s.includes("document.pointerLockElement")
+		) {
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+/** Leaves the current lobby/room and resets the network state (`h6`). */
+export function findLeaveLobbyFunction(): MovementFunction | undefined {
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes('role:"off"') &&
+			s.includes(".players.clear()") &&
+			s.includes(".banned.clear()") &&
+			s.includes(".quickJoin") &&
+			s.includes(".hostConn=null")
+		) {
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+/** Starts public matchmaking / requeue (`dhe`). */
+export function findQuickMatchFunction(): MovementFunction | undefined {
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes("Looking for a public match...") &&
+			s.includes('"matchload"') &&
+			s.includes('"mlWait"') &&
+			s.includes('"mlBack"')
+		) {
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedNetworkState: any;
+let cachedNetworkMissAt = 0;
+
+function isNetworkState(value: any): boolean {
+	return (
+		value !== null &&
+		typeof value === "object" &&
+		value.players instanceof Map &&
+		value.remotes instanceof Map &&
+		typeof value.role === "string" &&
+		typeof value.phase === "string" &&
+		"joined" in value
+	);
+}
+
+/**
+ * The live online/room state object (players Map, remotes Map, room code,
+ * roles). It is a lexical global, so resolve its identifier via page
+ * functions that touch both `.players` and `.remotes`.
+ */
+export function findNetworkState(): any {
+	if (isNetworkState(cachedNetworkState)) return cachedNetworkState;
+	const now = performance.now();
+	if (now - cachedNetworkMissAt < 2000) return undefined;
+
+	const ids = new Set<string>();
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (!s.includes(".players") || !s.includes(".remotes")) continue;
+		for (const m of s.matchAll(/[A-Za-z_$][\w$]*/g)) {
+			const id = m[0];
+			if (id.length <= 12) ids.add(id);
+		}
+	}
+	if (ids.size === 0) {
+		cachedNetworkMissAt = now;
+		return undefined;
+	}
+	const names = [...ids];
+	const globals = resolvePageGlobals(names);
+	for (const value of globals.values()) {
+		if (isNetworkState(value)) {
+			cachedNetworkState = value;
+			return value;
+		}
+	}
+	const lexical = resolveLexicalGlobals(names);
+	for (const value of lexical.values()) {
+		if (isNetworkState(value)) {
+			cachedNetworkState = value;
+			return value;
+		}
+	}
+	cachedNetworkMissAt = now;
+	return undefined;
+}
+
+
 let cachedAccountApply: MovementFunction | undefined;
 
 /** Applies account/level data from the auth response to the client state (`zre`). */
