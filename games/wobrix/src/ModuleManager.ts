@@ -4,6 +4,8 @@ import GunModifier from "./features/modules/impl/combat/GunModifier";
 import KillAura from "./features/modules/impl/combat/KillAura";
 import AutoCTF from "./features/modules/impl/blatant/AutoCTF";
 import Fly from "./features/modules/impl/blatant/Fly";
+import Noclip from "./features/modules/impl/blatant/Noclip";
+import Phase from "./features/modules/impl/blatant/Phase";
 import Speed from "./features/modules/impl/blatant/Speed";
 import TPAura from "./features/modules/impl/blatant/TPAura";
 import Spammer from "./features/modules/impl/utility/Spammer";
@@ -21,6 +23,8 @@ create(
 	new GunModifier(),
 	new KillAura(),
 	new Fly(),
+	new Noclip(),
+	new Phase(),
 	new Speed(),
 	new TPAura(),
 	new Spammer(), new AutoStreaks(), new AntiStaff(), new UnlockAll(), new StatSpoofer(), new FilterBypass(), new Radar(), new AntiJam());

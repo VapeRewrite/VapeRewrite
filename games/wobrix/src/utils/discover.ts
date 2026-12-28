@@ -995,6 +995,42 @@ export function findLoadProgressFunction(): MovementFunction | undefined {
 	return undefined;
 }
 
+let cachedHorizontalCollision: MovementFunction | undefined;
+
+/** Resolves horizontal (X/Z) map collisions for an entity position (`fl`). */
+export function findHorizontalCollisionFunction(): MovementFunction | undefined {
+	if (cachedHorizontalCollision) return cachedHorizontalCollision;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes("for(let it=0;it<3;it++)") &&
+			s.includes(".y1<=i+rl") &&
+			s.includes(".hard") &&
+			s.includes("xi.x0")
+		) {
+			cachedHorizontalCollision = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+/** Resolves vertical ceiling collisions for an entity (`ul`). */
+export function findCeilingCollisionFunction(): MovementFunction | undefined {
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes(".pos.y=Math.max(") &&
+			s.includes("-r-1e-6") &&
+			s.includes(".vy=0") &&
+			s.includes("dl(")
+		) {
+			return fn;
+		}
+	}
+	return undefined;
+}
+
 /** Leaves/ends the current match and returns to the menu (`n2`). */
 export function findLeaveMatchFunction(): MovementFunction | undefined {
 	for (const fn of findPageFunctions()) {
