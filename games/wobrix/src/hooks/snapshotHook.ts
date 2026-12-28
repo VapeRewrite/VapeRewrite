@@ -1,23 +1,18 @@
 /**
- * Wraps the game's state snapshot builder so modules can rewrite the local
- * player's outbound state without touching the live player object.
+ * Wraps the game's state snapshot builder and emits a `snapshot` event so
+ * modules can rewrite the local player's outbound state without touching the
+ * live player object.
  */
 import { createProxy } from "@vape-rewrite/core";
 
+import Bus from "@/Bus";
 import { findStateSnapshotFunction } from "@/utils/discover";
 import { ready } from "./gameHook";
 
 const w = (unsafeWindow ?? window) as any;
 
-export type StateSpoofer = (ent: any, snapshot: any) => void;
-
-let spoofer: StateSpoofer | undefined;
 let hookedName: string | undefined;
 let wrapped: any;
-
-export function setStateSpoofer(fn: StateSpoofer | undefined): void {
-	spoofer = fn;
-}
 
 export function ensureSnapshotHook(): void {
 	const snapshot = findStateSnapshotFunction();
@@ -30,7 +25,7 @@ export function ensureSnapshotHook(): void {
 		apply(target, thisArg, argArray: any[]) {
 			const result = Reflect.apply(target, thisArg, argArray);
 			try {
-				spoofer?.(argArray[0], result);
+				Bus.emit("snapshot", { ent: argArray[0], snapshot: result });
 			} catch {}
 			return result;
 		},

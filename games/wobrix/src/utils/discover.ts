@@ -838,6 +838,48 @@ export function findDroneUpdateFunction(): MovementFunction | undefined {
 	return undefined;
 }
 
+let cachedDroneDeploy: MovementFunction | undefined;
+
+/** Creates a kamikaze drone for a player (`bJ`). */
+export function findDroneDeployFunction(): MovementFunction | undefined {
+	if (cachedDroneDeploy) return cachedDroneDeploy;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes('"fpv_on"') &&
+			s.includes('"fpv_enemy"') &&
+			s.includes('("Drone in flight")') &&
+			s.includes(".mesh.visible=false") &&
+			s.includes(".vel.set(")
+		) {
+			cachedDroneDeploy = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
+let cachedDroneExplosion: MovementFunction | undefined;
+
+/** Local kamikaze drone explosion/damage routine (`nN`). */
+export function findDroneExplosionFunction(): MovementFunction | undefined {
+	if (cachedDroneExplosion) return cachedDroneExplosion;
+	for (const fn of findPageFunctions()) {
+		const s = fn.source;
+		if (
+			s.includes('("boom"') &&
+			s.includes(".y<p+.3") &&
+			s.includes("1-d/i") &&
+			s.includes("lastForce") &&
+			s.includes("radial:true")
+		) {
+			cachedDroneExplosion = fn;
+			return fn;
+		}
+	}
+	return undefined;
+}
+
 const runtimeDrones = new Map<any, number>();
 const RUNTIME_DRONE_TTL = 500;
 

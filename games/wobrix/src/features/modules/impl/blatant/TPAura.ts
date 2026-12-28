@@ -1,9 +1,9 @@
 import { Category, Mod } from "@vape-rewrite/core";
 
 import Bus from "@/Bus";
-import type { MoveData } from "@/events";
+import type { MoveData, SnapshotData } from "@/events";
 import { getLocalEntity } from "@/hooks/moveHook";
-import { ensureSnapshotHook, setStateSpoofer } from "@/hooks/snapshotHook";
+import { ensureSnapshotHook } from "@/hooks/snapshotHook";
 import {
 	clearRuntimeEntities,
 	findGrenadeSpawnFunction,
@@ -473,13 +473,16 @@ export default class TPAura extends Mod {
 		this.#spoofShots++;
 	}
 
+	@Bus.Subscribe("snapshot")
+	private onSnapshot(data: SnapshotData) {
+		this.#applySnapshot(data.ent, data.snapshot);
+	}
+
 	protected onEnable(): void {
-		setStateSpoofer((ent, snapshot) => this.#applySnapshot(ent, snapshot));
 		ensureSnapshotHook();
 	}
 
 	protected onDisable(): void {
-		setStateSpoofer(undefined);
 		this.#reset();
 		this.#player = undefined;
 		this.#arms = undefined;

@@ -1,13 +1,17 @@
 import { Category, Mod } from "@vape-rewrite/core";
 
 import Bus from "@/Bus";
-import type { TickData } from "@/events";
+import type { SnapshotData, TickData } from "@/events";
+import { setDroneDeployInterceptor } from "@/hooks/droneHook";
+import { ensureSnapshotHook } from "@/hooks/snapshotHook";
 import {
+	findDroneExplosionFunction,
 	findFpvUseFunction,
 	findHeliActiveFunction,
 	findHeliDeployFunction,
+	findHorizontalCollisionFunction,
+	findNetEventFunction,
 	findUavDeployFunction,
-	getRuntimeDrones,
 } from "@/utils/discover";
 import Refs from "@/utils/refs/game";
 import { bodyPos } from "@/utils/vec";
@@ -27,6 +31,39 @@ export default class AutoStreaks extends Mod {
 	readonly #heliSetting = this.createToggleSetting("Deploy Helicopter", true);
 	readonly #empSetting = this.createToggleSetting("Deploy EMP", true);
 	readonly #droneSetting = this.createToggleSetting("Deploy Kamikaze Drone", true);
+
+	#pendingDroneSpawn:
+		| { x: number; y: number; z: number; yaw: number; pitch: number }
+		| undefined;
+
+	readonly #droneDeployInterceptor = (owner: any) => {
+		if (!this.#droneSetting.value()) return false;
+		const player = Refs.player;
+		if (!player || owner !== player) return false;
+		const target = this.#pickDroneTarget(player);
+		if (target) this.#detonateVirtualDrone(player, target);
+		// Suppress native local drone creation: it spawns at the camera and can
+		// detonate on the owner when they are inside geometry/out of bounds.
+		return true;
+	};
+
+	@Bus.Subscribe("snapshot")
+	private onSnapshot(data: SnapshotData) {
+		if (!data.snapshot || data.ent !== Refs.player || !this.#pendingDroneSpawn) return;
+		const spawn = this.#pendingDroneSpawn;
+		data.snapshot.dr = [spawn.x, spawn.y, spawn.z, spawn.yaw, spawn.pitch];
+		this.#pendingDroneSpawn = undefined;
+	}
+
+	protected onEnable(): void {
+		ensureSnapshotHook();
+		setDroneDeployInterceptor(this.#droneDeployInterceptor);
+	}
+
+	protected onDisable(): void {
+		setDroneDeployInterceptor(undefined);
+		this.#pendingDroneSpawn = undefined;
+	}
 
 	#invoke(fn: { name: string; fn: Function }, args: any[] = []) {
 		const target = typeof w[fn.name] === "function" ? w[fn.name] : fn.fn;
@@ -82,34 +119,78 @@ export default class AutoStreaks extends Mod {
 	}
 
 	#handleDrone(player: any) {
-		const localDrone = getRuntimeDrones().find(
-			(d) => d && d.owner === player && d.local && !d.dead,
-		);
-		if (localDrone) {
-			if (localDrone.boom) return;
-			const target = this.#pickDroneTarget(player);
-			if (!target) return;
-			try {
-				const p = bodyPos(target);
-				if (typeof localDrone.pos?.set === "function") {
-					localDrone.pos.set(p.x, p.y, p.z);
-				} else if (localDrone.pos) {
-					localDrone.pos.x = p.x;
-					localDrone.pos.y = p.y;
-					localDrone.pos.z = p.z;
-				}
-				if (typeof localDrone.vel?.set === "function") localDrone.vel.set(0, 0, 0);
-				localDrone.boom = true;
-			} catch {}
-			return;
-		}
-
 		const fpv = findFpvUseFunction();
 		if (!fpv) return;
+		if (!this.#pickDroneTarget(player)) return;
 		try {
-			// mY("fpv") checks QW.ks.fpv and the killstreak slot state itself.
+			// dY("fpv") consumes the streak and runs the use animation; the
+			// drone-deploy hook intercepts the native spawn and sends the network
+			// replication/damage instead of creating a physical local drone.
 			this.#invoke(fpv, ["fpv"]);
 		} catch {}
+	}
+
+	#detonateVirtualDrone(player: any, target: any) {
+		const p = bodyPos(target);
+		const r2 = (v: number) => Math.round(v * 100) / 100;
+		// One snapshot carries both the drone spawn state (`dr`) and the `dx`
+		// explosion event; peers process `dr` before queued events.
+		this.#pendingDroneSpawn = {
+			x: r2(p.x),
+			y: r2(p.y),
+			z: r2(p.z),
+			yaw: Number.isFinite(player.yaw) ? player.yaw : 0,
+			pitch: 0,
+		};
+		const explosion = findDroneExplosionFunction();
+		if (explosion) {
+			try {
+				const center = target.pos.clone();
+				center.set(p.x, p.y, p.z);
+				Reflect.apply(explosion.fn, w, [
+					center,
+					player,
+					"Kamikaze drone",
+					4.5,
+					150,
+					-1,
+				]);
+			} catch {}
+		}
+		const netFn = findNetEventFunction();
+		if (netFn) {
+			try {
+				Reflect.apply(netFn.fn, w, [
+					{
+						k: "dx",
+						x: r2(p.x),
+						y: r2(p.y),
+						z: r2(p.z),
+						h: 1,
+					},
+					player,
+				]);
+			} catch {}
+		}
+	}
+
+	#isPositionClear(pos: any): boolean {
+		if (
+			!pos ||
+			!Number.isFinite(pos.x) ||
+			!Number.isFinite(pos.y) ||
+			!Number.isFinite(pos.z)
+		)
+			return false;
+		const fn = findHorizontalCollisionFunction();
+		if (!fn) return true;
+		try {
+			const test = { x: pos.x, y: pos.y, z: pos.z };
+			Reflect.apply(fn.fn, w, [test, 0.36, 1.75]);
+			return Math.hypot(test.x - pos.x, test.z - pos.z) < 0.05;
+		} catch {
+			return true;
+		}
 	}
 
 	#pickDroneTarget(player: any): any | undefined {
@@ -123,6 +204,7 @@ export default class AutoStreaks extends Mod {
 		let bestSafe = false;
 		let bestDist = Infinity;
 		for (const enemy of enemies) {
+			if (!enemy || !this.#isPositionClear(enemy.pos)) continue;
 			let minMateSq = Infinity;
 			for (const mate of mates) {
 				const dx = (mate.pos?.x ?? 0) - (enemy.pos?.x ?? 0);
