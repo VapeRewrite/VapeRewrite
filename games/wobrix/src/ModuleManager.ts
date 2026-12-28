@@ -4,7 +4,7 @@ import GunModifier from "./features/modules/impl/combat/GunModifier";
 import KillAura from "./features/modules/impl/combat/KillAura";
 import AutoCTF from "./features/modules/impl/blatant/AutoCTF";
 import Fly from "./features/modules/impl/blatant/Fly";
-import Noclip from "./features/modules/impl/blatant/Noclip";
+import NoClip from "./features/modules/impl/blatant/NoClip";
 import Phase from "./features/modules/impl/blatant/Phase";
 import Speed from "./features/modules/impl/blatant/Speed";
 import TPAura from "./features/modules/impl/blatant/TPAura";
@@ -23,7 +23,7 @@ create(
 	new GunModifier(),
 	new KillAura(),
 	new Fly(),
-	new Noclip(),
+	new NoClip(),
 	new Phase(),
 	new Speed(),
 	new TPAura(),

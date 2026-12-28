@@ -21,8 +21,8 @@ interface CollisionHook {
  * Ignores all map collisions (X, Y and Z) for the local player, allowing
  * movement through walls, floors and ceilings.
  */
-export default class Noclip extends Mod {
-	name = "Noclip";
+export default class NoClip extends Mod {
+	name = "NoClip";
 	category = Category.BLATANT;
 
 	#hooks: CollisionHook[] = [];
