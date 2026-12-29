@@ -2,6 +2,7 @@ import { createModManager as create } from "@vape-rewrite/core";
 import Aimbot from "./features/modules/impl/combat/Aimbot";
 import GunModifier from "./features/modules/impl/combat/GunModifier";
 import KillAura from "./features/modules/impl/combat/KillAura";
+import MagicBullet from "./features/modules/impl/combat/MagicBullet";
 import AutoCTF from "./features/modules/impl/blatant/AutoCTF";
 import Fly from "./features/modules/impl/blatant/Fly";
 import NoClip from "./features/modules/impl/blatant/NoClip";
@@ -23,6 +24,7 @@ create(
 	new AutoCTF(),
 	new GunModifier(),
 	new KillAura(),
+	new MagicBullet(),
 	new Fly(),
 	new NoClip(),
 	new Phase(),
