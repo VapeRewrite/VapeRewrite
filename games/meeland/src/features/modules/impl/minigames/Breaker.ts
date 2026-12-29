@@ -13,6 +13,15 @@ const BED_COLORS = [
 ];
 const BED_FIRST = 1470;
 const isBed = (id: number) => id >= BED_FIRST && id < BED_FIRST + (BED_COLORS.length * 8);
+/** facing 0 +X, 1 -X, 2 +Z, 3 -Z: a bed's direction from its foot to its head */
+const BED_FDX = [1, -1, 0, 0];
+const BED_FDZ = [0, 0, 1, -1];
+/** the cell holding the other half of the bed at `pos` with `id` */
+function bedPartner(pos: SimpleVec3, id: number): SimpleVec3 {
+	const facing = ((id - BED_FIRST) & 7) >> 1;
+	const step = ((id - BED_FIRST) & 1) !== 0 ? -1 : 1;
+	return new SimpleVec3(pos.x + BED_FDX[facing] * step, pos.y, pos.z + BED_FDZ[facing] * step);
+}
 //#endregion
 
 class Target {
@@ -64,6 +73,8 @@ export default class Breaker extends Mod {
 	protected onDisable(): void {
 		this.#targets.forEach(x => x.abortBreak());
 		this.#targets.length = 0;
+		this.#activeTarget?.abortBreak();
+		this.#activeTarget = undefined;
 	}
 
 	@Bus.Subscribe("interactUpdate")
@@ -73,9 +84,15 @@ export default class Breaker extends Mod {
 		// since remove the element as soon as we break it
 		if (!this.#activeTarget) {
 			const target = this.#targets.shift();
+			if (!target) return;
 			this.#activeTarget = target;
-			target.break().catch(() => {/* don't spam errors when aborted */ }).finally(() => {
-				this.#activeTarget = undefined;
+			target.break().then(() => {
+				// The bed has two block cells and both were queued as targets. Breaking either half removes the whole
+				// bed, so drop the other half from the queue where it would otherwise stay behind as a ghost target.
+				const other = bedPartner(target.pos, target.id);
+				this.#targets = this.#targets.filter(t => t.pos.x !== other.x || t.pos.y !== other.y || t.pos.z !== other.z);
+			}).catch(() => {/* don't spam errors when aborted */ }).finally(() => {
+				if (this.#activeTarget === target) this.#activeTarget = undefined;
 			});
 		}
 	}
