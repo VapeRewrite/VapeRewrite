@@ -1,6 +1,7 @@
 import Bus from "@/Bus";
 import { blocksRoom as room } from "@/hooks/blocksRoomHook";
 import findTargets from "@/utils/findTargets";
+import { isTeammate } from "@/utils/team";
 import sendPacket from "@/utils/sendPacket";
 import { Category } from "@vape-rewrite/core";
 import { Mod } from "@vape-rewrite/core";
@@ -39,6 +40,8 @@ export default class KillAura extends Mod {
 
 	@Bus.Subscribe("interactUpdate")
 	private onTick() {
-		findTargets(this.#range).forEach(([sid]) => sendHit(sid));
+		findTargets(this.#range).forEach(({sessionId: sid}) => {
+			if (!isTeammate(sid)) sendHit(sid);
+		});
 	}
 }

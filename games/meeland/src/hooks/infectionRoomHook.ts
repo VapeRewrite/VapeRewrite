@@ -6,6 +6,7 @@ let roomProto, origInit: () => void;
 
 export let infectionRoom;
 
+// if I ever want to add injection support: app.root.findScript("InfectionRoom")
 function hook(): Promise<void> {
 	const {application: app} = playcanvasRefs;
 	const { _scripts: {InfectionRoom: script} } = app.scripts;

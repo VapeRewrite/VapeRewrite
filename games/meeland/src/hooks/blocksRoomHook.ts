@@ -7,6 +7,7 @@ let blocksRoomProto, origSetup: (tex) => void;
 
 export let blocksRoom;
 
+// if I ever want to add injection support: app.root.findScript("blocksRoom")
 function hook(): Promise<void> {
 	const {application: app} = playcanvasRefs;
 	const { _scripts: {blocksRoom: brScript} } = app.scripts;

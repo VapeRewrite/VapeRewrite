@@ -1,6 +1,7 @@
 import Bus from "@/Bus";
 import { blocksRoom as room } from "@/hooks/blocksRoomHook";
 import tryBreakBlock from "@/utils/breakBlock";
+import { isOwnBed } from "@/utils/team";
 import game from "@/utils/refs/game";
 import { Category, SimpleVec3 } from "@vape-rewrite/core";
 import { Mod } from "@vape-rewrite/core";
@@ -61,6 +62,7 @@ export default class Breaker extends Mod {
 					const id: number = room.chunks.get(localPos.x + ox, localPos.y + oy, localPos.z + oz);
 					if (id === 0) continue;
 					if (!isBed(id)) continue;
+					if (isOwnBed(id)) continue;
 					const pos = localPos.added(new SimpleVec3(ox, oy, oz));
 					const dist = localPos.distanceTo(pos);
 					if (dist > reach) continue;
