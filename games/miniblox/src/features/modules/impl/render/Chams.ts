@@ -1,54 +1,120 @@
 import type { RenderPlayer } from "@wq2/miniblox-sdk";
 
-import { Category, createProxy } from "@vape-rewrite/core";
-import { Mod } from "@vape-rewrite/core";
+import { Category, Mod } from "@vape-rewrite/core";
 
+import { Subscribe } from "@/event/Bus";
 import Miniblox from "@/utils/refs/miniblox";
 
-let origRenderPlayer: () => void, cRenderPlayer: RenderPlayer;
+interface ChamMaterial {
+	depthTest: boolean;
+}
+
+interface ChamObject {
+	isMesh?: boolean;
+	material?: ChamMaterial | ChamMaterial[];
+	renderOrder: number;
+	children?: ChamObject[];
+	nameTag?: ChamObject;
+}
+
+const savedMats = new Map<ChamMaterial, boolean>();
+const savedObjs = new Map<ChamObject, number>();
 
 export default class Chams extends Mod {
 	name = "Chams";
 	category = Category.RENDER;
 
-	onEnable() {
-		const {player} = Miniblox;
-		if (!player) return;
-		const {mesh} = player;
-		if (!mesh) return;
-		cRenderPlayer = Object.getPrototypeOf(mesh) as RenderPlayer;
-		origRenderPlayer = cRenderPlayer.render;
-		cRenderPlayer.render = createProxy(origRenderPlayer, {
-			apply(target, thisArg, argArray) {
-				for (const mesh in this.meshes) {
-					this.meshes[mesh].material.depthTest = false;
-					this.meshes[mesh].renderOrder = 3;
-				}
+	#update() {
+		let world: typeof Miniblox.world;
+		try {
+			world = Miniblox.world;
+		} catch {
+			return;
+		}
+		if (!world) return;
 
-				for (const mesh in this.armorMesh) {
-					this.armorMesh[mesh].material.depthTest = false;
-					this.armorMesh[mesh].renderOrder = 4;
-				}
+		const desiredMats = new Set<ChamMaterial>();
+		const desiredObjs = new Set<ChamObject>();
 
-				if (this.capeMesh) {
-					this.capeMesh.children[0].material.depthTest = false;
-					this.capeMesh.children[0].renderOrder = 5;
+		const collectObject = (obj: ChamObject | null | undefined) => {
+			if (!obj) return;
+			if (obj.material) {
+				const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+				for (const mat of mats) {
+					if (mat && typeof mat.depthTest === "boolean") desiredMats.add(mat);
 				}
+				if (obj.isMesh !== false) desiredObjs.add(obj);
+			}
+			if (!Array.isArray(obj.children)) return;
+			for (const child of obj.children) {
+				// don't draw the name tag through walls
+				if (child === obj.nameTag) continue;
+				collectObject(child);
+			}
+		};
 
-				if (this.hatMesh) {
-					for (const mesh of this.hatMesh.children[0].children) {
-						if (!mesh.material) continue;
-						mesh.material.depthTest = false;
-						mesh.renderOrder = 4;
-					}
-				}
-				return Reflect.apply(target, thisArg, argArray);
-			},
-		});
+		const roots = new Set<RenderPlayer>();
+
+		const entities = world.entities;
+		if (entities) {
+			for (const entity of entities.values()) {
+				if (entity?.mesh) roots.add(entity.mesh);
+			}
+		}
+
+		const entityMesh = (world as unknown as { entityMesh?: Map<unknown, RenderPlayer> })
+			.entityMesh;
+		if (entityMesh && typeof entityMesh.values === "function") {
+			for (const mesh of entityMesh.values()) {
+				if (mesh) roots.add(mesh);
+			}
+		}
+
+		for (const root of roots) {
+			if (!root) continue;
+			// Only player-like meshes have this array; skips non-living renderers.
+			if (!Array.isArray(root.meshes)) continue;
+			collectObject(root as unknown as ChamObject);
+		}
+
+		for (const [mat, origDepthTest] of savedMats) {
+			if (desiredMats.has(mat)) continue;
+			mat.depthTest = origDepthTest;
+			savedMats.delete(mat);
+		}
+		for (const [obj, origRenderOrder] of savedObjs) {
+			if (desiredObjs.has(obj)) continue;
+			obj.renderOrder = origRenderOrder;
+			savedObjs.delete(obj);
+		}
+
+		for (const mat of desiredMats) {
+			if (!savedMats.has(mat)) savedMats.set(mat, mat.depthTest);
+			mat.depthTest = false;
+		}
+		for (const obj of desiredObjs) {
+			if (!savedObjs.has(obj)) savedObjs.set(obj, obj.renderOrder);
+			obj.renderOrder = 999;
+		}
 	}
 
-	onDisable() {
-		cRenderPlayer.render = origRenderPlayer;
-		// TODO: bother with resetting all the mesh render orders
+	#restore() {
+		for (const [mat, origDepthTest] of savedMats) mat.depthTest = origDepthTest;
+		for (const [obj, origRenderOrder] of savedObjs) obj.renderOrder = origRenderOrder;
+		savedMats.clear();
+		savedObjs.clear();
+	}
+
+	@Subscribe("gameTick")
+	private onTick() {
+		this.#update();
+	}
+
+	protected onEnable(): void {
+		this.#update();
+	}
+
+	protected onDisable(): void {
+		this.#restore();
 	}
 }
