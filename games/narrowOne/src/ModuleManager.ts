@@ -19,6 +19,7 @@ import M8M6Chat from "./features/modules/impl/utility/M8M6Chat";
 import Respawn from "./features/modules/impl/utility/Respawn";
 import AutoWin from "./features/modules/impl/utility/autowin/AutoWin";
 import TeleportTest from "./features/modules/impl/blatant/TeleportTest";
+import Chams from "./features/modules/impl/render/Chams";
 
 create(
 	new Speed(),
@@ -39,6 +40,7 @@ create(
 	GodMode,
 	new Respawn,
 	AutoWin,
-	new ServerCrasher
+	new ServerCrasher,
+	new Chams()
 	// new Timer(),
 );
