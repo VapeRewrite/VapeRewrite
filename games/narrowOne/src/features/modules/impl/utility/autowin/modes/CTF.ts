@@ -126,6 +126,10 @@ export default class CTF extends GameMode {
 
 		if (!spawn.player.hasOwnership) return;
 
+		this.#onRespawned();
+	}
+
+	#onRespawned() {
 		this.#state = State.ReturnedToBase;
 		this.#movement.clear();
 	}
@@ -142,6 +146,12 @@ export default class CTF extends GameMode {
 				return;
 
 			case FlagChangeType.DROP:
+				// Dropping the flag is part of dying/respawning. Don't reset to Idle
+				// here, or we might start moving while still dead or miss the respawn.
+				if (this.#state === State.WaitingForRespawn) return;
+				this.#reset();
+				return;
+
 			case FlagChangeType.CAPTURE:
 				this.#reset();
 				return;
@@ -196,7 +206,13 @@ export default class CTF extends GameMode {
 	#returnToBase() {
 		const { player, network } = gameRefs;
 
-		if (!player?.holdingFlag) return;
+		if (!player) return;
+
+		if (!player.holdingFlag) {
+			// Flag was dropped/respawned between ticks; don't stay stuck in this state.
+			if (!player.dead) this.#state = State.Idle;
+			return;
+		}
 
 		if (!network) {
 			if (!this.#networkWarningShown) {
@@ -268,6 +284,12 @@ export default class CTF extends GameMode {
 
 		if (!player || !instance || !instance.gameStarted || instance.gameEnded) return;
 
+		// Never move the bot while it's dead; the respawn handler will pick up from there.
+		if (player.dead) {
+			this.#movement.clear();
+			return;
+		}
+
 		if (this.#state === State.GrabbingEnemyFlag && this.#targetFlag?.currentHoldingPlayer) {
 			this.#reset();
 		}
@@ -304,6 +326,11 @@ export default class CTF extends GameMode {
 				break;
 
 			case State.WaitingForRespawn:
+				// The receivedSpawn event may have fired before we entered this state
+				// (or been missed), so also check whether we're already respawned.
+				if (!player.holdingFlag) {
+					this.#onRespawned();
+				}
 				break;
 
 			case State.ReturnedToBase:
